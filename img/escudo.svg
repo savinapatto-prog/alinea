@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 472" width="784" height="944">
+  <defs>
+    <clipPath id="inner"><path d="M56,50 H336 V318 C336,384 277,430 196,440 C115,430 56,384 56,318 V50 Z"/></clipPath>
+  </defs>
+  <path d="M34,20 H358 Q370,20 370,32 V320 C370,408 292,462 196,470 C100,462 22,408 22,320 V32 Q22,20 34,20 Z" fill="#221f20"/>
+  <path d="M41,29 H351 Q361,29 361,39 V320 C361,402 288,453 196,461 C104,453 31,402 31,320 V39 Q31,29 41,29 Z" fill="#fff"/>
+  <path d="M56,44 H336 Q342,44 342,50 V318 C342,388 280,435 196,446 C112,435 50,388 50,318 V50 Q50,44 56,44 Z" fill="#221f20"/>
+  <path d="M56,50 H336 V318 C336,384 277,430 196,440 C115,430 56,384 56,318 V50 Z" fill="#fff"/>
+  <g clip-path="url(#inner)">
+    <rect x="40" y="142" width="320" height="320" fill="#3671b5"/>
+    <path d="M40,280 L198,228 L211,236 L213,266 L360,222 V470 H40 Z" fill="#224479"/>
+    <circle cx="270" cy="182" r="22" fill="#fff"/>
+    <g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M30,280 L197,229 Q212,224 212,238 L212,246"/>
+      <path d="M182,252 L181,262 Q180,277 196,272 L370,221"/>
+    </g>
+  </g>
+  <text x="196" y="96" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-weight="bold" font-size="48" fill="#221f20">A.M.H.S.C.</text>
+  <text x="200" y="129" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="28" letter-spacing="14" fill="#221f20">MENDOZA</text>
+</svg>

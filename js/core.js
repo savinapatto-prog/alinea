@@ -110,7 +110,7 @@ async function conectar(){
 /* ---------- clubes ---------- */
 const Clubes = {
   list: [], pending: [],
-  _deco(c){ const [c1,c2]=PALETA[hash(c.id)%PALETA.length]; const img=c.id==='sel'?'img/escudo.png':(c.escudo_url||c.img||null); return Object.assign({c1,c2},c,{img}); },
+  _deco(c){ const [c1,c2]=PALETA[hash(c.id)%PALETA.length]; const img=c.id==='sel'?'img/escudo.svg':(c.escudo_url||c.img||null); return Object.assign({c1,c2},c,{img}); },
   async load(){
     if(Net.online){
       const {data,error}=await Net.sb.from('clubes').select('*').order('nombre');
