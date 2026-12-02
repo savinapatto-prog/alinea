@@ -344,3 +344,29 @@ body.demo .demo-chip{display:inline-block}
 .view-mes .chead{display:none}
 .view-mes .mo{margin-top:12px}
 @media (max-width:640px){.hin{min-height:64px}.hero h1{font-size:24px}}
+
+/* ===== todo en el zócalo, más ancho ===== */
+.wrap{max-width:1680px;padding:0 24px}
+.hin{padding-left:calc(24px + var(--cw) + 18px)}
+.crest-big{left:24px}
+.tin{padding-left:calc(24px + var(--cw) + 18px)}
+.hright{margin-left:auto;align-self:flex-start;display:flex;align-items:center;gap:10px}
+.hero .modnav{flex:none;gap:4px;background:rgba(6,20,60,.25);border-radius:999px;padding:4px}
+.hero .modnav a{color:rgba(255,255,255,.85);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
+.hero .modnav a:hover{background:rgba(255,255,255,.12);color:#fff}
+.hero .modnav a[aria-current="page"]{background:#fff;color:var(--n1)}
+.hero .modnav a small{background:rgba(255,255,255,.2);color:#fff}
+.hero .modnav a[aria-current="page"] small{background:var(--bg);color:var(--faint)}
+.hero .who>button{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}
+.hero .demo-chip{background:#FFF1D6;color:#7A5200}
+.menu{z-index:80}
+@media (max-width:760px){
+  .wrap{padding:0 14px}
+  .hin{padding-left:calc(14px + var(--cw) + 12px);flex-wrap:wrap}
+  .crest-big{left:14px}
+  .tin{padding-left:calc(14px + var(--cw) + 12px)}
+  .hright{order:-1;width:100%;justify-content:flex-end;margin:0 0 4px}
+  .hero .modnav a{padding:5px 10px;font-size:13px}
+  .hero .modnav a small{display:none}
+}
+.mcell .chip,.mcell .more,.mcell .n{flex:none}

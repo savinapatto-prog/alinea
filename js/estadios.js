@@ -228,7 +228,7 @@ function fitMonth(){
   const g=document.querySelector('.mogrid');if(!g)return;
   const rows=Math.round(g.children.length/7),top=g.getBoundingClientRect().top+window.scrollY;
   const avail=window.innerHeight-(top-window.scrollY)-14;
-  const small=window.innerWidth<=700,rowH=Math.max(small?48:58,Math.floor((avail-(rows-1)*4)/rows));
+  const small=window.innerWidth<=700;let rowH=Math.max(small?48:58,Math.floor((avail-(rows-1)*4)/rows));
   if(small) rowH=Math.min(rowH,64);
   const maxChips=Math.max(1,Math.floor((rowH-26)/20));
   g.style.gridAutoRows=rowH+'px';
