@@ -406,3 +406,48 @@ body.demo .demo-chip{display:inline-block}
 .hero h1{font-size:36px}
 .tabs button{padding-top:12px;padding-bottom:12px}
 @media (max-width:760px){.crest-big{top:52px;height:74px}.hero h1{font-size:26px}}
+
+/* ===== días especiales ===== */
+.dflags{display:flex;flex-direction:column;gap:6px;padding:0 18px 6px}
+.dflag{border-radius:10px;padding:7px 12px;font-size:13.5px;font-weight:600}
+.dflag.feriado{background:#FFF4D6;color:#7A5200}
+.dflag.bloqueo{background:#FDE8ED;color:#99122F}
+.mcell.esp-feriado{background:#FFF8E3}
+.mcell.esp-bloqueo{background:repeating-linear-gradient(135deg,#FFF 0 8px,#FCEEF1 8px 16px)}
+.mcell .dl{font-style:normal;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:auto;margin-right:4px}
+.mcell.esp-feriado .dl{background:#FFE7A3;color:#6B4C00}
+.mcell.esp-bloqueo .dl{background:#F9C9D4;color:#8A0F2B}
+.wkhead button.esp-feriado .dw{color:#9A6A00}
+.wkhead button.esp-bloqueo .dw{color:#B3123A}
+.wkhead button.esp-feriado .dn,.wkhead button.esp-bloqueo .dn{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.wkhead button.esp-feriado .dn{text-decoration-color:#F2B300}
+.wkhead button.esp-bloqueo .dn{text-decoration-color:var(--bad)}
+.wkcol.esp-feriado{background-color:#FFF9E6}
+.wkcol.esp-bloqueo{background-color:#FDEFF2}
+.esplbl{position:absolute;left:2px;right:2px;top:2px;z-index:1;font-size:10px;font-weight:700;text-align:center;border-radius:5px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.wkcol.esp-feriado .esplbl{background:#FFE7A3;color:#6B4C00}
+.wkcol.esp-bloqueo .esplbl{background:#F9C9D4;color:#8A0F2B}
+.dlist .drow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.dlist .drow:first-child{border-top:0}
+.dlist .drow small{display:block;color:var(--faint);font-size:12.5px}
+.dlist .drow .x{margin-left:auto;border:0;background:#E7ECF4;border-radius:50%;width:30px;height:30px;flex:none}
+.dbadge{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;flex:none}
+.dbadge.feriado{background:#FFE7A3;color:#6B4C00}.dbadge.bloqueo{background:#F9C9D4;color:#8A0F2B}
+
+/* ===== botones de la fila de fecha ===== */
+.pbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pager #impBtn{margin-left:0}
+.cbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:var(--bad);color:#fff;font-size:11.5px;font-weight:800;padding:0 6px;margin-left:4px}
+.cbadge[hidden]{display:none}
+@media (max-width:700px){.pbtns{margin-left:0;width:100%;order:6}.pbtns .fbtn{padding:7px 12px;font-size:13.5px}}
+
+/* ===== últimos cambios ===== */
+.chg{display:grid;grid-template-columns:4px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.chg:first-child{border-top:0}
+.chg>i{border-radius:2px}
+.chg .who{font-weight:700;color:var(--n1)}
+.chg b{font-weight:600}
+.chg small{display:block;color:var(--muted);font-size:13px}
+.chg small.when{color:var(--faint);font-size:12px;margin-top:2px}
+.chg.nuevo{background:#F1F7FE;margin:0 -10px;padding:11px 10px;border-radius:12px}
+.mcell .n .dl{flex:none;display:inline-block;width:auto;margin:0 auto 0 6px;line-height:1.4}

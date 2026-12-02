@@ -42,18 +42,19 @@ const Act={
   listen(onChange){ if(this.unsub) this.unsub(); let t; this.unsub=DB.subscribe('actividades',()=>{ clearTimeout(t); t=setTimeout(async()=>{ await this.load(); onChange(); },400); }); },
   async add(list){
     this.items.push(...list);
-    try{ await DB.insert('actividades', list.map(toRow)); }
+    try{ await DB.insert('actividades', list.map(toRow)); window.Cambios&&list.forEach(x=>Cambios.log('INSERT',null,toRow(x))); }
     catch(e){ const ids=new Set(list.map(x=>x.id)); this.items=this.items.filter(x=>!ids.has(x.id)); render(); App.toast('No se guardó: '+App.errMsg(e)); }
   },
   async update(it){
     const i=this.items.findIndex(x=>x.id===it.id), prev=this.items[i]; if(i>-1) this.items[i]=it;
     const row=toRow(it); delete row.id; delete row.creado; delete row.editado;
-    try{ await DB.update('actividades', it.id, row); }
+    try{ await DB.update('actividades', it.id, row); window.Cambios&&prev&&Cambios.log('UPDATE',toRow(prev),toRow(it)); }
     catch(e){ if(i>-1) this.items[i]=prev; render(); App.toast('No se guardó: '+App.errMsg(e)); }
   },
   async remove(ids){
     ids=[].concat(ids); const prev=this.items; this.items=this.items.filter(x=>!ids.includes(x.id));
-    try{ await DB.remove('actividades', ids); }
+    const gone=prev.filter(x=>ids.includes(x.id));
+    try{ await DB.remove('actividades', ids); window.Cambios&&gone.forEach(x=>Cambios.log('DELETE',toRow(x),null)); }
     catch(e){ this.items=prev; render(); App.toast('No se borró: '+App.errMsg(e)); }
   }
 };
@@ -112,7 +113,7 @@ const TEMPLATE=`
       <button class="circ" id="nextB" aria-label="Siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="today" id="todayBtn">Hoy</button>
       <div id="alert"></div>
-      <button class="fbtn ghost" id="impBtn">Importar fixture</button>
+      <div class="pbtns"><button class="fbtn ghost" id="chgBtn">Últimos cambios <span class="cbadge" id="chgBadge" hidden></span></button><button class="fbtn ghost" id="xlsBtn">Exportar Excel</button><button class="fbtn ghost" id="impBtn">Importar fixture</button></div>
     </div>
   </div>
   <div class="board"><div id="view"></div><aside><div class="card" id="side"></div></aside></div>
@@ -151,7 +152,8 @@ function renderDay(v){
   (S.stadium==='Ambos'?C.ESTADIOS:[S.stadium]).forEach(est=>{
     const its=Act.items.filter(x=>x.fecha===S.day&&x.estadio===est).sort((a,b)=>U.toMin(a.desde)-U.toMin(b.desde));
     const c=document.createElement('section');c.className='card';c.style.marginBottom='16px';
-    c.innerHTML=`<div class="chead"><div><h2>${est}</h2><p>${U.plural(its.length,'actividad','actividades')}</p></div><div class="seg" role="group" aria-label="Formato"><button data-m="lista" aria-pressed="${S.dayMode==='lista'}">Lista</button><button data-m="cancha" aria-pressed="${S.dayMode==='cancha'}">Cancha</button></div></div>`;
+    const fl=(window.Dias?Dias.of(S.day,est):[]).map(d=>`<div class="dflag ${d.tipo}">${esc(Dias.label(d))}</div>`).join('');
+    c.innerHTML=`<div class="chead"><div><h2>${est}</h2><p>${U.plural(its.length,'actividad','actividades')}</p></div><div class="seg" role="group" aria-label="Formato"><button data-m="lista" aria-pressed="${S.dayMode==='lista'}">Lista</button><button data-m="cancha" aria-pressed="${S.dayMode==='cancha'}">Cancha</button></div></div>${fl?`<div class="dflags">${fl}</div>`:''}`;
     c.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.dayMode=b.dataset.m;U.store.set('amhsc-daymode',S.dayMode);render()});
     if(S.dayMode==='lista'){
       const g=document.createElement('div');g.className='daygroup';const gaps=freeGaps(its);let h='',gi=0;
@@ -196,11 +198,13 @@ function renderWeek(v,H){
   const tot=Act.items.filter(x=>x.estadio===est&&x.fecha>=U.iso(mon)&&x.fecha<=U.iso(U.addDays(mon,6))).length;
   c.innerHTML=`<div class="chead"><div><h2>${est}</h2><p>${U.plural(tot,'actividad','actividades')} en la semana</p></div></div>`;
   const wk=document.createElement('div');wk.className='wk';let hd='<div class="wkhead"><div></div>';
-  for(let i=0;i<7;i++){const d=U.addDays(mon,i),k=U.iso(d),bad=conflicts(x=>x.fecha===k&&x.estadio===est).length>0;
-    hd+=`<button data-d="${k}" class="${k===today?'is-today':''}${bad?' hasbad':''}" aria-label="Ver ${U.DIAS_L[d.getDay()]} ${d.getDate()}"><span class="dw">${U.DIAS[d.getDay()]}</span><span class="dn">${d.getDate()}</span></button>`}
+  const espW=k=>window.Dias?Dias.of(k,est):[];
+  for(let i=0;i<7;i++){const d=U.addDays(mon,i),k=U.iso(d),bad=conflicts(x=>x.fecha===k&&x.estadio===est).length>0,sp=espW(k);
+    hd+=`<button data-d="${k}" class="${k===today?'is-today':''}${bad?' hasbad':''}${sp.length?' esp-'+sp[0].tipo:''}" ${sp.length?`title="${esc(sp.map(Dias.label).join(' / '))}"`:''} aria-label="Ver ${U.DIAS_L[d.getDay()]} ${d.getDate()}${sp.length?', '+esc(Dias.label(sp[0])):''}"><span class="dw">${U.DIAS[d.getDay()]}</span><span class="dn">${d.getDate()}</span></button>`}
   wk.innerHTML=hd+'</div>';
   const body=document.createElement('div');body.className='wkbody';body.style.setProperty('--hh',H+'px');body.innerHTML=hoursCol(H);
-  for(let i=0;i<7;i++){const k=U.iso(U.addDays(mon,i));const col=document.createElement('div');col.className='wkcol';col.style.height=((HORA_FIN-HORA_INI)*H)+'px';slots(col,H,est,k);
+  for(let i=0;i<7;i++){const k=U.iso(U.addDays(mon,i)),sp=espW(k);const col=document.createElement('div');col.className='wkcol'+(sp.length?' esp-'+sp[0].tipo:'');
+    if(sp.length) col.insertAdjacentHTML('beforeend',`<span class="esplbl">${esc(sp[0].motivo)}</span>`);col.style.height=((HORA_FIN-HORA_INI)*H)+'px';slots(col,H,est,k);
     const its=Act.items.filter(x=>x.fecha===k&&x.estadio===est),pos=layoutColumn(its);its.forEach(it=>col.appendChild(evBtn(it,pos.get(it.id),H,true)));body.appendChild(col)}
   wk.appendChild(body);c.appendChild(wk);v.appendChild(c);
   wk.querySelectorAll('.wkhead button').forEach(b=>b.onclick=()=>{S.day=b.dataset.d;S.view='dia';render()});
@@ -225,7 +229,9 @@ function renderMonth(v){
     const its=Act.items.filter(x=>x.fecha===k&&inSt(x)).sort((a,b)=>U.toMin(a.desde)-U.toMin(b.desde)),bad=conflicts(x=>x.fecha===k&&inSt(x)).length>0;
     const b=document.createElement('button');b.className='mcell'+(d.getMonth()!==d0.getMonth()?' out':'')+(k===today?' is-today':'');
     b.setAttribute('aria-label',`${U.DIAS_L[d.getDay()]} ${d.getDate()}: ${U.plural(its.length,'actividad','actividades')}${bad?', con superposiciones':''}`);
-    let h=`<span class="n"><span>${d.getDate()}</span>${bad?'<i class="bd"></i>':''}</span>`;
+    const sp=window.Dias?Dias.of(k,S.stadium):[];
+    if(sp.length){b.classList.add('esp-'+sp[0].tipo);b.title=sp.map(Dias.label).join(' / ');}
+    let h=`<span class="n"><span>${d.getDate()}</span>${sp.length?`<em class="dl">${esc(sp[0].tipo==='feriado'?'Feriado':'Bloqueado')}</em>`:''}${bad?'<i class="bd"></i>':''}</span>`;
     its.slice(0,6).forEach(it=>{h+=`<span class="chip ${C.AREAS[it.area].cls}${clashesOf(it).length?' clash':''}"><b>${it.desde}</b> ${S.stadium==='Ambos'?C.ABBR[it.estadio]+' · ':''}${esc(isMatch(it)?it.categoria+' '+title(it):it.nombre)}</span>`});
     if(its.length>6)h+=`<span class="more">+${its.length-6} más</span>`;b.dataset.n=its.length;
     h+=`<span class="bars">${its.slice(0,4).map(it=>`<i style="background:${clashesOf(it).length?'var(--bad)':C.AREAS[it.area].color}"></i>`).join('')}</span>`;
@@ -312,7 +318,7 @@ function openForm(pre){
     <div class="pair"><div class="f"><label for="fFecha">Fecha</label><input type="date" id="fFecha" value="${v.fecha}"></div><div class="f"><span class="lbl">Cancha</span>${chipGroup('cancha',['E','A','B'],v.cancha,{E:'Entera',A:'½ A',B:'½ B'})}</div></div>
     <div id="dyn"></div>
     <div class="f"><label for="fObs">Observaciones</label><textarea id="fObs" placeholder="Pedido de Comisión Directiva">${esc(v.obs)}</textarea></div>
-    <div class="warnbox" id="clashBox"></div>
+    <div id="espBox"></div><div class="warnbox" id="clashBox"></div>
     <div class="actions"><button type="button" class="btn" id="cancelBtn">Cancelar</button><button type="submit" class="btn primary" id="saveBtn">Guardar</button></div>
   </form>`);
   const form=$('#form'),ch=n=>form.querySelector(`.chips[data-name="${n}"] [aria-pressed="true"]`).dataset.v;
@@ -380,6 +386,9 @@ function openForm(pre){
   function check(){
     const box=$('#clashBox');let list;try{list=collect()}catch(e){return}
     const cl=[];list.forEach(x=>{if(!x.fecha||!x.desde||!x.hasta||U.toMin(x.hasta)<=U.toMin(x.desde))return;Act.items.forEach(o=>{if(clash(Object.assign({},x,{id:x.id||'_n'}),o))cl.push(o)})});
+    const esp=[];if(window.Dias)list.forEach(x=>Dias.of(x.fecha,x.estadio).forEach(d=>{if(!esp.includes(d))esp.push(d)}));
+    const espHtml=esp.length?`<div class="dflags" style="margin-bottom:10px">${esp.slice(0,3).map(d=>`<div class="dflag ${d.tipo}">${U.cap(U.fmtDiaC(d.fecha))} · ${esc(Dias.label(d))}</div>`).join('')}</div>`:'';
+    $('#espBox').innerHTML=espHtml;
     if(cl.length){box.innerHTML=`<b>Se va a superponer con ${U.plural(cl.length,'actividad','actividades')}:</b>`+cl.slice(0,4).map(o=>`<div style="margin-top:4px">${U.cap(U.fmtDiaC(o.fecha))} · ${esc(C.AREAS[o.area].corto)} · ${esc(lbl(o))} ${esc(title(o))} · ${o.desde}–${o.hasta}</div>`).join('')+(cl.length>4?`<div style="margin-top:4px">y ${cl.length-4} más</div>`:'')+'<div style="margin-top:6px">Podés guardar igual: queda marcado y podés avisar por WhatsApp.</div>';box.classList.add('on')}else box.classList.remove('on');
   }
   form.querySelectorAll(':scope > .f > .chips').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(g.dataset.name==='tipo'){hastaTouched=false;dyn()}else check()}));
@@ -419,8 +428,8 @@ function openClubs(){
 const Estadios={
   id:'estadios', nombre:'Estadios', listo:true,
   // API para otros módulos (importador, y a futuro Seleccionados/Convocatorias)
-  Act, newId, clash, clashesOf, lbl, title, dur, render:()=>render(), notifyClashes, S,
-  menu:[{label:'Clubes y escudos',run:openClubs},{label:'Importar fixture (Excel)',run:()=>App.user==='torneo'?window.FixtureImport.open():App.toast('El fixture lo importa Programación deportiva.')}],
+  Act, newId, clash, clashesOf, conflicts, lbl, title, dur, render:()=>render(), notifyClashes, S,
+  menu:[{label:'Feriados y días bloqueados',run:()=>window.Dias.open()},{label:'Clubes y escudos',run:openClubs},{label:'Importar fixture (Excel)',run:()=>App.user==='torneo'?window.FixtureImport.open():App.toast('El fixture lo importa Programación deportiva.')}],
   mount(root,app){
     app.setHero('Estadios','');
     root.innerHTML=TEMPLATE;
@@ -429,8 +438,11 @@ const Estadios={
     $('#addBtn').onclick=()=>openForm();
     $('#impBtn').onclick=()=>window.FixtureImport.open();
     $('#view').innerHTML='<p class="empty" style="text-align:center;padding:30px 0">Cargando agenda…</p>';
-    Act.load().then(()=>{ if(App.current===Estadios) render(); });
-    Act.listen(()=>{ if(App.current===Estadios&&!$('#scrim').classList.contains('open')) render(); });
+    $('#chgBtn').onclick=()=>window.Cambios.open();
+    $('#xlsBtn').onclick=()=>window.Exportar.exportar();
+    Promise.all([Act.load(),window.Dias.load()]).then(()=>{ if(App.current===Estadios) render(); window.Cambios.load(); });
+    window.Dias.listen(()=>{ if(App.current===Estadios) render(); });
+    Act.listen(()=>{ window.Cambios.load(); if(App.current===Estadios&&!$('#scrim').classList.contains('open')) render(); });
   },
   unmount(){ if(Act.unsub){ Act.unsub(); Act.unsub=null; } },
   refresh(){ render(); }

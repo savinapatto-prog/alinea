@@ -12,6 +12,9 @@ Prototipo funcional de la agenda de estadios (Godoy Cruz y Malvinas), armado par
 | `js/config.js` | Conexión a Supabase (URL y clave pública). |
 | `js/core.js` | Núcleo compartido: `CONFIG` (áreas, estadios, categorías, duraciones), utilidades, `Clubes` (escudos), `DB` (datos), login y `App` (menú de secciones, usuario, hojas, avisos). |
 | `js/estadios.js` | Módulo Estadios: vistas Día / Semana / Mes, carga de actividades, superposiciones y avisos por WhatsApp. |
+| `js/dias.js` | Feriados y días bloqueados. |
+| `js/cambios.js` | Panel de últimos cambios. |
+| `js/exportar.js` | Exportar lo que se ve a Excel (.xlsx), sin librerías. |
 | `js/importar.js` | Importa el Excel semanal del fixture y carga solo los partidos de nuestros estadios. |
 | `js/xlsx-lite.js` | Lector de .xlsx sin librerías externas. |
 | `js/app.js` | Registra las secciones (el orden define el menú) y arranca la app. |
@@ -51,7 +54,8 @@ Prototipo funcional de la agenda de estadios (Godoy Cruz y Malvinas), armado par
 | `usuarios_autorizados` | mail → área. Al crear el usuario en Auth, su perfil toma el área sola |
 | `perfiles` | uno por usuario: nombre, área, `es_admin` |
 | `actividades` | la agenda (ver campos abajo) |
-| `cambios` | historial automático de altas, ediciones y bajas: quién, qué y cuándo |
+| `cambios` | historial automático de altas, ediciones y bajas: quién, qué y cuándo (se ve en "Últimos cambios") |
+| `dias_especiales` | feriados y días bloqueados (finales, eventos). `estadio` vacío = todos |
 
 ### Permisos (RLS)
 - Todos los usuarios con login ven toda la agenda.
