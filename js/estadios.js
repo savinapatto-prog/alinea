@@ -230,9 +230,9 @@ function fitMonth(){
   const avail=window.innerHeight-(top-window.scrollY)-14;
   const small=window.innerWidth<=700;let rowH=Math.max(small?48:58,Math.floor((avail-(rows-1)*4)/rows));
   if(small) rowH=Math.min(rowH,64);
-  const maxChips=Math.max(1,Math.floor((rowH-26)/20));
+  const fitAll=Math.floor((rowH-28)/23),fitMore=Math.max(1,Math.floor((rowH-28-16)/23));
   g.style.gridAutoRows=rowH+'px';
-  [...g.children].forEach(cell=>{const chips=[...cell.querySelectorAll('.chip')],more=cell.querySelector('.more'),total=+(cell.dataset.n||0);
+  [...g.children].forEach(cell=>{const chips=[...cell.querySelectorAll('.chip')],more=cell.querySelector('.more'),total=+(cell.dataset.n||0),maxChips=total<=fitAll?fitAll:fitMore;
     chips.forEach((ch,i)=>ch.style.display=i<maxChips?'':'none');
     const hidden=total-Math.min(maxChips,chips.length);
     if(hidden>0){ if(more){more.textContent='+'+hidden+' más';more.style.display=''} else cell.insertAdjacentHTML('beforeend',`<span class="more">+${hidden} más</span>`) } else if(more) more.style.display='none';});
