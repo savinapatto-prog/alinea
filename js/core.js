@@ -203,6 +203,7 @@ const App = {
     const box=U.$('#subtabs');
     box.innerHTML=(items||[]).map(i=>`<button role="tab" data-v="${i.id}" aria-selected="${i.id===active}">${U.esc(i.label)}</button>`).join('');
     box.querySelectorAll('button').forEach(b=>b.onclick=()=>onPick(b.dataset.v));
+    if(!items||!items.length) U.$('#subtools').innerHTML='';
   },
   renderShell(){
     U.$('#modnav').innerHTML=this.perfil===false?'':this.modules.map(m=>`<a href="#${m.id}" ${this.current&&this.current.id===m.id?'aria-current="page"':''}>${U.esc(m.nombre)}${m.listo?'':' <small>Pronto</small>'}</a>`).join('');

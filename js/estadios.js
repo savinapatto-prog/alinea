@@ -103,14 +103,14 @@ function range(){const d=U.fromIso(S.day);if(S.view==='dia')return[S.day,S.day];
 
 const TEMPLATE=`
   <div class="ctrl">
-    <div class="tools-row"><div class="filters" id="filters" role="group" aria-label="Estadio"></div><button class="fbtn ghost" id="impBtn">Importar fixture</button></div>
     <div class="pager">
-      <button class="circ" id="prevB" aria-label="Anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="circ" id="prevB" aria-label="Anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
       <div class="t"><b id="pT"></b><span id="pS"></span></div>
-      <button class="circ" id="nextB" aria-label="Siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="circ" id="nextB" aria-label="Siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="today" id="todayBtn">Hoy</button>
+      <div id="alert"></div>
+      <button class="fbtn ghost" id="impBtn">Importar fixture</button>
     </div>
-    <button class="today" id="todayBtn">Volver a hoy</button>
-    <div id="alert"></div>
   </div>
   <div class="board"><div id="view"></div><aside><div class="card" id="side"></div></aside></div>
   <button class="fab" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Cargar</button>`;
@@ -120,8 +120,9 @@ function renderChrome(){
   App.setSubtabs([{id:'dia',label:'Día'},{id:'semana',label:'Semana'},{id:'mes',label:'Mes'}],S.view,v=>{S.view=v;render()});
   if(S.view==='semana'&&S.stadium==='Ambos')S.stadium='Godoy Cruz';
   const opts=S.view==='semana'?C.ESTADIOS:['Ambos',...C.ESTADIOS];
-  $('#filters').innerHTML=opts.map(o=>`<button class="fbtn" data-st="${o}" aria-pressed="${o===S.stadium}">${o==='Ambos'?'Los dos estadios':o}</button>`).join('');
-  $('#filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.stadium=b.dataset.st;render()});
+  const st=$('#subtools');st.setAttribute('role','group');st.setAttribute('aria-label','Estadio');
+  st.innerHTML=opts.map(o=>`<button class="spill" data-st="${o}" aria-pressed="${o===S.stadium}">${o==='Ambos'?'Los dos':o}</button>`).join('');
+  st.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.stadium=b.dataset.st;render()});
   const d=U.fromIso(S.day);let t,s;
   if(S.view==='dia'){t=U.cap(U.DIAS_L[d.getDay()])+' '+d.getDate()+' '+U.MES3[d.getMonth()];s=S.stadium==='Ambos'?'Godoy Cruz y Malvinas':S.stadium}
   else if(S.view==='semana'){const mo=U.mondayOf(d),e=U.addDays(mo,6);t='Semana '+U.weekNum(mo);s=`${U.fmtDiaC(U.iso(mo))} – ${U.fmtDiaC(U.iso(e))}`}
@@ -215,12 +216,28 @@ function renderMonth(v){
     const b=document.createElement('button');b.className='mcell'+(d.getMonth()!==d0.getMonth()?' out':'')+(k===today?' is-today':'');
     b.setAttribute('aria-label',`${U.DIAS_L[d.getDay()]} ${d.getDate()}: ${U.plural(its.length,'actividad','actividades')}${bad?', con superposiciones':''}`);
     let h=`<span class="n"><span>${d.getDate()}</span>${bad?'<i class="bd"></i>':''}</span>`;
-    its.slice(0,3).forEach(it=>{h+=`<span class="chip ${C.AREAS[it.area].cls}${clashesOf(it).length?' clash':''}"><b>${it.desde}</b> ${S.stadium==='Ambos'?C.ABBR[it.estadio]+' · ':''}${esc(isMatch(it)?it.categoria+' '+title(it):it.nombre)}</span>`});
-    if(its.length>3)h+=`<span class="more">+${its.length-3} más</span>`;
+    its.slice(0,6).forEach(it=>{h+=`<span class="chip ${C.AREAS[it.area].cls}${clashesOf(it).length?' clash':''}"><b>${it.desde}</b> ${S.stadium==='Ambos'?C.ABBR[it.estadio]+' · ':''}${esc(isMatch(it)?it.categoria+' '+title(it):it.nombre)}</span>`});
+    if(its.length>6)h+=`<span class="more">+${its.length-6} más</span>`;b.dataset.n=its.length;
     h+=`<span class="bars">${its.slice(0,4).map(it=>`<i style="background:${clashesOf(it).length?'var(--bad)':C.AREAS[it.area].color}"></i>`).join('')}</span>`;
     b.innerHTML=h;b.onclick=()=>openDayList(k);grid.appendChild(b)}
   mo.appendChild(grid);c.appendChild(mo);v.appendChild(c);
+  fitMonth();
 }
+// el mes entra completo en la pantalla: alto de fila según el espacio disponible
+function fitMonth(){
+  const g=document.querySelector('.mogrid');if(!g)return;
+  const rows=Math.round(g.children.length/7),top=g.getBoundingClientRect().top+window.scrollY;
+  const avail=window.innerHeight-(top-window.scrollY)-14;
+  const small=window.innerWidth<=700,rowH=Math.max(small?48:58,Math.floor((avail-(rows-1)*4)/rows));
+  if(small) rowH=Math.min(rowH,64);
+  const maxChips=Math.max(1,Math.floor((rowH-26)/20));
+  g.style.gridAutoRows=rowH+'px';
+  [...g.children].forEach(cell=>{const chips=[...cell.querySelectorAll('.chip')],more=cell.querySelector('.more'),total=+(cell.dataset.n||0);
+    chips.forEach((ch,i)=>ch.style.display=i<maxChips?'':'none');
+    const hidden=total-Math.min(maxChips,chips.length);
+    if(hidden>0){ if(more){more.textContent='+'+hidden+' más';more.style.display=''} else cell.insertAdjacentHTML('beforeend',`<span class="more">+${hidden} más</span>`) } else if(more) more.style.display='none';});
+}
+window.addEventListener('resize',()=>{clearTimeout(fitMonth._t);fitMonth._t=setTimeout(fitMonth,150)});
 function openDayList(k){
   const its=Act.items.filter(x=>x.fecha===k&&inSt(x)).sort((a,b)=>(a.estadio+a.desde).localeCompare(b.estadio+b.desde));
   App.openSheet(`<h2 id="sheetTitle">${U.cap(U.fmtDiaC(k))}</h2><p class="sub3">${S.stadium==='Ambos'?'Los dos estadios':S.stadium} · ${U.plural(its.length,'actividad','actividades')}</p>
@@ -243,6 +260,7 @@ function renderSide(){
   $('#side').innerHTML=h;bindFx($('#side'));
 }
 function render(){U.store.set('amhsc-view',S.view);renderChrome();const v=$('#view');v.innerHTML='';
+  v.className='view-'+S.view;
   if(S.view==='dia')renderDay(v);else if(S.view==='semana')renderWeek(v);else renderMonth(v);renderSide()}
 
 /* ---------- detalle ---------- */
