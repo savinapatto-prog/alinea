@@ -398,3 +398,11 @@ body.demo .demo-chip{display:inline-block}
 .view-semana .wkhead button.hasbad::after{margin:0 0 2px 2px;align-self:center}
 .view-semana .wk{padding-top:4px}
 .hours div{font-size:11.5px}
+/* zócalo sin bajada: título centrado y escudo con aire */
+.htxt p:empty{display:none}
+.hin{min-height:88px;padding-top:16px;padding-bottom:16px}
+.crest-big{top:12px;height:106px}
+.kick{margin-bottom:4px}
+.hero h1{font-size:36px}
+.tabs button{padding-top:12px;padding-bottom:12px}
+@media (max-width:760px){.crest-big{top:52px;height:74px}.hero h1{font-size:26px}}

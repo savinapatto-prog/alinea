@@ -46,7 +46,7 @@ Prototipo funcional de la agenda de estadios (Godoy Cruz y Malvinas), armado par
 | Tabla | Para qué |
 |---|---|
 | `areas` | torneo / sel / adm, con color y teléfono de WhatsApp |
-| `estadios` | Godoy Cruz y Malvinas, con cómo aparecen en el fixture |
+| `estadios` | canchas (nombre, abreviatura, cómo aparecen en el fixture, `orden`). Para sumar una cancha alcanza con agregar una fila |
 | `clubes` | clubes, alias del fixture y `escudo_url` (archivos en el bucket público `escudos`) |
 | `usuarios_autorizados` | mail → área. Al crear el usuario en Auth, su perfil toma el área sola |
 | `perfiles` | uno por usuario: nombre, área, `es_admin` |

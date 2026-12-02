@@ -98,6 +98,9 @@ function waBtn(target,mine,other){
 /* ---------- estado ---------- */
 const S={view:U.store.get('amhsc-view','dia'),day:U.iso(new Date()),stadium:'Ambos',dayMode:U.store.get('amhsc-daymode','lista')};
 const user=()=>App.user;
+const E1=()=>C.ESTADIOS[0];
+const todosLbl=()=>C.ESTADIOS.length>2?'Todos':'Los dos';
+const todosTxt=()=>C.ESTADIOS.length>2?'Todos los estadios':C.ESTADIOS.join(' y ');
 const inSt=x=>S.stadium==='Ambos'||x.estadio===S.stadium;
 function range(){const d=U.fromIso(S.day);if(S.view==='dia')return[S.day,S.day];if(S.view==='semana'){const m=U.mondayOf(d);return[U.iso(m),U.iso(U.addDays(m,6))]}return[U.iso(new Date(d.getFullYear(),d.getMonth(),1)),U.iso(new Date(d.getFullYear(),d.getMonth()+1,0))]}
 
@@ -118,15 +121,15 @@ const TEMPLATE=`
 /* ---------- controles ---------- */
 function renderChrome(){
   App.setSubtabs([{id:'dia',label:'Día'},{id:'semana',label:'Semana'},{id:'mes',label:'Mes'}],S.view,v=>{S.view=v;render()});
-  if(S.view==='semana'&&S.stadium==='Ambos')S.stadium='Godoy Cruz';
+  if(S.view==='semana'&&S.stadium==='Ambos')S.stadium=E1();
   const opts=S.view==='semana'?C.ESTADIOS:['Ambos',...C.ESTADIOS];
   const st=$('#subtools');st.setAttribute('role','group');st.setAttribute('aria-label','Estadio');
-  st.innerHTML=opts.map(o=>`<button class="spill" data-st="${o}" aria-pressed="${o===S.stadium}">${o==='Ambos'?'Los dos':o}</button>`).join('');
+  st.innerHTML=opts.map(o=>`<button class="spill" data-st="${o}" aria-pressed="${o===S.stadium}">${o==='Ambos'?todosLbl():o}</button>`).join('');
   st.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.stadium=b.dataset.st;render()});
   const d=U.fromIso(S.day);let t,s;
-  if(S.view==='dia'){t=U.cap(U.DIAS_L[d.getDay()])+' '+d.getDate()+' '+U.MES3[d.getMonth()];s=S.stadium==='Ambos'?'Godoy Cruz y Malvinas':S.stadium}
+  if(S.view==='dia'){t=U.cap(U.DIAS_L[d.getDay()])+' '+d.getDate()+' '+U.MES3[d.getMonth()];s=S.stadium==='Ambos'?todosTxt():S.stadium}
   else if(S.view==='semana'){const mo=U.mondayOf(d),e=U.addDays(mo,6);t='Semana '+U.weekNum(mo);s=`${U.fmtDiaC(U.iso(mo))} – ${U.fmtDiaC(U.iso(e))}`}
-  else{t=U.cap(U.MESES[d.getMonth()])+' '+d.getFullYear();s=S.stadium==='Ambos'?'Godoy Cruz y Malvinas':S.stadium}
+  else{t=U.cap(U.MESES[d.getMonth()])+' '+d.getFullYear();s=S.stadium==='Ambos'?todosTxt():S.stadium}
   $('#pT').textContent=t;$('#pS').textContent=s;
   $('#impBtn').hidden=user()!=='torneo';
 }
@@ -215,7 +218,7 @@ function renderMonth(v){
   const d0=U.fromIso(S.day),first=new Date(d0.getFullYear(),d0.getMonth(),1),start=U.mondayOf(first),today=U.iso(new Date()),last=new Date(d0.getFullYear(),d0.getMonth()+1,0);
   const weeks=Math.ceil((Math.round((last-start)/864e5)+1)/7);const[r0,r1]=range();
   const c=document.createElement('section');c.className='card';
-  c.innerHTML=`<div class="chead"><div><h2>${S.stadium==='Ambos'?'Los dos estadios':S.stadium}</h2><p>${U.plural(Act.items.filter(x=>inSt(x)&&x.fecha>=r0&&x.fecha<=r1).length,'actividad','actividades')} en el mes</p></div></div>`;
+  c.innerHTML=`<div class="chead"><div><h2>${S.stadium==='Ambos'?todosTxt():S.stadium}</h2><p>${U.plural(Act.items.filter(x=>inSt(x)&&x.fecha>=r0&&x.fecha<=r1).length,'actividad','actividades')} en el mes</p></div></div>`;
   const mo=document.createElement('div');mo.className='mo';mo.innerHTML='<div class="mohead">'+['lun','mar','mié','jue','vie','sáb','dom'].map(x=>`<div>${x}</div>`).join('')+'</div>';
   const grid=document.createElement('div');grid.className='mogrid';
   for(let i=0;i<weeks*7;i++){const d=U.addDays(start,i),k=U.iso(d);
@@ -247,11 +250,11 @@ function fitMonth(){
 window.addEventListener('resize',()=>{clearTimeout(fitMonth._t);fitMonth._t=setTimeout(fitMonth,150)});
 function openDayList(k){
   const its=Act.items.filter(x=>x.fecha===k&&inSt(x)).sort((a,b)=>(a.estadio+a.desde).localeCompare(b.estadio+b.desde));
-  App.openSheet(`<h2 id="sheetTitle">${U.cap(U.fmtDiaC(k))}</h2><p class="sub3">${S.stadium==='Ambos'?'Los dos estadios':S.stadium} · ${U.plural(its.length,'actividad','actividades')}</p>
+  App.openSheet(`<h2 id="sheetTitle">${U.cap(U.fmtDiaC(k))}</h2><p class="sub3">${S.stadium==='Ambos'?todosTxt():S.stadium} · ${U.plural(its.length,'actividad','actividades')}</p>
    <div class="daygroup" style="padding:0">${its.length?its.map(i=>fxRow(i,{est:S.stadium==='Ambos'})).join(''):'<p class="empty">Día libre.</p>'}</div>
    <div class="actions" style="margin-top:14px"><button class="btn" id="goDay">Ver el día</button><button class="btn primary" id="addHere">Cargar en este día</button></div>`);
   bindFx($('#sheet'));$('#goDay').onclick=()=>{S.day=k;S.view='dia';App.closeSheet();render()};
-  $('#addHere').onclick=()=>openForm({fecha:k,estadio:S.stadium==='Ambos'?'Godoy Cruz':S.stadium});
+  $('#addHere').onclick=()=>openForm({fecha:k,estadio:S.stadium==='Ambos'?E1():S.stadium});
 }
 
 /* ---------- panel de superposiciones ---------- */
@@ -259,7 +262,7 @@ function renderSide(){
   const[r0,r1]=range(),cs=conflicts(x=>x.fecha>=r0&&x.fecha<=r1&&inSt(x)),scope=S.view==='dia'?'este día':S.view==='semana'?'esta semana':'este mes';
   $('#alert').innerHTML=cs.length?`<div class="alert"><span><b>${U.plural(cs.length,'superposición','superposiciones')}</b> ${scope}</span><button id="seeC">Ver</button></div>`:'';
   if(cs.length)$('#seeC').onclick=()=>$('#side').scrollIntoView({behavior:'smooth',block:'start'});
-  let h=`<h3>Superposiciones <span class="count${cs.length?'':' ok'}">${cs.length}</span></h3><p class="sub2">${U.cap(scope)} · ${S.stadium==='Ambos'?'los dos estadios':S.stadium}</p>`;
+  let h=`<h3>Superposiciones <span class="count${cs.length?'':' ok'}">${cs.length}</span></h3><p class="sub2">${U.cap(scope)} · ${S.stadium==='Ambos'?(C.ESTADIOS.length>2?'todos los estadios':'los dos estadios'):S.stadium}</p>`;
   if(!cs.length)h+='<p class="empty">No hay superposiciones. Todo en orden.</p>';
   cs.forEach(([a,b])=>{const mine=[a,b].find(x=>x.area===user()),other=mine?(mine===a?b:a):null;
     h+=`<div class="cf"><div class="when">${esc(a.estadio)} · ${U.cap(U.fmtDiaC(a.fecha))}</div>${fxRow(a)}${fxRow(b)}`;
@@ -299,7 +302,7 @@ const catOptions=(sel,area)=>`<option value="">Elegir…</option>`+(area==='sel'
 function openForm(pre){
   const editing=pre&&pre.id,u=user();
   const defTipo=u==='torneo'?'Bloque':u==='sel'?'Entrenamiento':'Evento';
-  const v=Object.assign({estadio:S.stadium==='Ambos'?'Godoy Cruz':S.stadium,fecha:S.day,desde:'09:00',hasta:'10:30',cancha:'E',tipo:editing?pre.tipo:defTipo,categoria:'',rama:'Damas',nombre:'',obs:'',local:u==='sel'?'sel':'',visitante:''},pre||{});
+  const v=Object.assign({estadio:S.stadium==='Ambos'?E1():S.stadium,fecha:S.day,desde:'09:00',hasta:'10:30',cancha:'E',tipo:editing?pre.tipo:defTipo,categoria:'',rama:'Damas',nombre:'',obs:'',local:u==='sel'?'sel':'',visitante:''},pre||{});
   if(!editing&&pre&&pre.desde&&!pre.tipo)v.tipo=defTipo;
   const a=C.AREAS[u],tipos=editing?[v.tipo]:['Bloque','Partido','Entrenamiento','Evento'];
   App.openSheet(`<h2 id="sheetTitle">${editing?'Editar':'Cargar'}</h2><p class="sub3">Se guarda a nombre de <b style="color:${a.color}">${esc(a.nombre)}</b></p>
@@ -419,7 +422,7 @@ const Estadios={
   Act, newId, clash, clashesOf, lbl, title, dur, render:()=>render(), notifyClashes, S,
   menu:[{label:'Clubes y escudos',run:openClubs},{label:'Importar fixture (Excel)',run:()=>App.user==='torneo'?window.FixtureImport.open():App.toast('El fixture lo importa Programación deportiva.')}],
   mount(root,app){
-    app.setHero('Estadios','Agenda de Godoy Cruz y Malvinas');
+    app.setHero('Estadios','');
     root.innerHTML=TEMPLATE;
     $('#prevB').onclick=()=>shift(-1);$('#nextB').onclick=()=>shift(1);
     $('#todayBtn').onclick=()=>{S.day=U.iso(new Date());render()};

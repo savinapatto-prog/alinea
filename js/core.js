@@ -275,6 +275,9 @@ const App = {
       if(!session){ this.showLogin(); return; }
       const [{data:perfil},{data:areas}]=await Promise.all([Net.sb.from('perfiles').select('*').eq('id',session.user.id).single(),Net.sb.from('areas').select('*')]);
       (areas||[]).forEach(a=>{ if(CONFIG.AREAS[a.id]) CONFIG.AREAS[a.id].tel=a.telefono||''; });
+      // estadios: salen de la tabla, así sumar una cancha es agregar una fila
+      const {data:est}=await Net.sb.from('estadios').select('*').order('orden');
+      if(est&&est.length){ CONFIG.ESTADIOS=est.map(x=>x.nombre); CONFIG.ABBR={}; CONFIG.CANCHAS_FIXTURE={}; est.forEach(x=>{ CONFIG.ABBR[x.nombre]=x.abreviatura; CONFIG.CANCHAS_FIXTURE[x.nombre]=x.alias_fixture||[x.nombre.toUpperCase()]; }); }
       if(!perfil||!perfil.area){ await Net.sb.auth.signOut(); this.showLogin('Tu usuario todavía no tiene un área asignada. Pedile al administrador que la configure.'); return; }
       this.perfil=perfil; this.user=perfil.es_admin?U.store.get('amhsc-user',perfil.area):perfil.area; if(!CONFIG.AREAS[this.user]) this.user=perfil.area;
     }

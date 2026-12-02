@@ -77,7 +77,7 @@ function preview(name){
   let h=`<p class="sub3" style="margin:-4px 0 10px"><b>${esc(parsed.torneo||name)}</b></p>
    <div class="stats"><div class="stat"><b>${P.length}</b><span>partidos en nuestros estadios</span></div><div class="stat"><b>${nNew}</b><span>nuevos${nUpd?` · ${nUpd} con cambios`:''}</span></div>
    <div class="stat"><b>${parsed.otras}</b><span>en otras canchas (se ignoran)</span></div><div class="stat"><b>${parsed.sinFecha}</b><span>sin fecha u hora (a reprogramar)</span></div></div>`;
-  if(!P.length) h+='<div class="warnbox on">No encontré partidos en Godoy Cruz ni Malvinas en este archivo.</div>';
+  if(!P.length) h+=`<div class="warnbox on">No encontré partidos en ${C.ESTADIOS.join(' ni ')} en este archivo.</div>`;
   let day='';
   P.forEach((p,i)=>p._tmp='imp'+i);
   P.forEach((p,i)=>{
