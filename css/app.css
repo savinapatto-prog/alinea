@@ -451,3 +451,12 @@ body.demo .demo-chip{display:inline-block}
 .chg small.when{color:var(--faint);font-size:12px;margin-top:2px}
 .chg.nuevo{background:#F1F7FE;margin:0 -10px;padding:11px 10px;border-radius:12px}
 .mcell .n .dl{flex:none;display:inline-block;width:auto;margin:0 auto 0 6px;line-height:1.4}
+/* últimos cambios debajo de superposiciones */
+aside{display:flex;flex-direction:column;gap:16px;align-self:start}
+#chgSide .chglist{margin-top:6px}
+#chgSide .chg{font-size:13.5px;padding:9px 0}
+#chgSide .chg.nuevo{margin:0 -8px;padding:9px 8px}
+#chgSide .count{background:var(--n2)}
+.chgfoot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.chgfoot .linkbtn:only-child{margin-left:auto}
+.linkbtn{border:0;background:none;color:var(--n2);font-weight:600;font-size:13.5px;padding:4px 0}

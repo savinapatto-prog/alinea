@@ -113,10 +113,10 @@ const TEMPLATE=`
       <button class="circ" id="nextB" aria-label="Siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="today" id="todayBtn">Hoy</button>
       <div id="alert"></div>
-      <div class="pbtns"><button class="fbtn ghost" id="chgBtn">Últimos cambios <span class="cbadge" id="chgBadge" hidden></span></button><button class="fbtn ghost" id="xlsBtn">Exportar Excel</button><button class="fbtn ghost" id="impBtn">Importar fixture</button></div>
+      <div class="pbtns"><button class="fbtn ghost" id="xlsBtn">Exportar Excel</button><button class="fbtn ghost" id="impBtn">Importar fixture</button></div>
     </div>
   </div>
-  <div class="board"><div id="view"></div><aside><div class="card" id="side"></div></aside></div>
+  <div class="board"><div id="view"></div><aside><div class="card" id="side"></div><div class="card" id="chgSide"></div></aside></div>
   <button class="fab" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Cargar</button>`;
 
 /* ---------- controles ---------- */
@@ -274,6 +274,7 @@ function renderSide(){
     h+=`<div class="cf"><div class="when">${esc(a.estadio)} · ${U.cap(U.fmtDiaC(a.fecha))}</div>${fxRow(a)}${fxRow(b)}`;
     if(other&&other.area!==user())h+=waBtn(other.area,mine,other);else if(!mine)h+='<p class="empty" style="font-size:13px">No involucra a tu área.</p>';h+='</div>'});
   $('#side').innerHTML=h;bindFx($('#side'));
+  window.Cambios&&window.Cambios.panel();
 }
 function render(){U.store.set('amhsc-view',S.view);renderChrome();const v=$('#view');v.innerHTML='';
   v.className='view-'+S.view;
@@ -438,7 +439,6 @@ const Estadios={
     $('#addBtn').onclick=()=>openForm();
     $('#impBtn').onclick=()=>window.FixtureImport.open();
     $('#view').innerHTML='<p class="empty" style="text-align:center;padding:30px 0">Cargando agenda…</p>';
-    $('#chgBtn').onclick=()=>window.Cambios.open();
     $('#xlsBtn').onclick=()=>window.Exportar.exportar();
     Promise.all([Act.load(),window.Dias.load()]).then(()=>{ if(App.current===Estadios) render(); window.Cambios.load(); });
     window.Dias.listen(()=>{ if(App.current===Estadios) render(); });
