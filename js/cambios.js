@@ -4,7 +4,7 @@
    ===================================================================== */
 (function(){
 'use strict';
-const App=window.AMHSC, C=App.CONFIG, U=App.U, DB=App.DB, Clubes=App.Clubes, $=U.$, esc=U.esc;
+const App=window.Alinea, C=App.CONFIG, U=App.U, DB=App.DB, Clubes=App.Clubes, $=U.$, esc=U.esc;
 const KEY='amhsc-cambios-visto';
 const yo=()=>App.Net.online&&App.perfil?App.perfil.id:'demo';
 

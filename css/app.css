@@ -66,7 +66,7 @@ button{cursor:pointer}
 .pager .t span{color:var(--muted);font-size:14.5px}
 .today{display:block;margin:0 auto 6px;background:none;border:0;color:var(--n2);font-weight:600;font-size:14px}
 
-main{padding-bottom:120px}
+main{padding-bottom:10px}
 .board{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:10px}
 @media (min-width:1080px){.board{grid-template-columns:minmax(0,1fr) 360px}}
 .card{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 1px 2px rgba(12,26,58,.05),0 0 0 1px var(--line)}
@@ -460,3 +460,8 @@ aside{display:flex;flex-direction:column;gap:16px;align-self:start}
 .chgfoot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 .chgfoot .linkbtn:only-child{margin-left:auto}
 .linkbtn{border:0;background:none;color:var(--n2);font-weight:600;font-size:13.5px;padding:4px 0}
+/* marca Alinea */
+.crest-big.is-alinea{height:84px;top:16px;border-radius:20px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.3))}
+.login-logo{width:56px;height:56px;display:block;margin:0 0 12px}
+.brandfoot{text-align:center;color:var(--faint);font-size:12.5px;padding:18px 0 90px;display:flex;align-items:center;justify-content:center;gap:6px}
+.brandfoot img{width:16px;height:16px}

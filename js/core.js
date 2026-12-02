@@ -1,5 +1,5 @@
 /* =====================================================================
-   AMHSC · núcleo compartido por todos los módulos
+   Alinea Asociaciones · núcleo compartido por todos los módulos
    - CONFIG: datos fijos de la asociación (áreas, estadios, categorías)
    - U: utilidades de fechas, texto y formato
    - Clubes: registro de clubes y escudos
@@ -92,10 +92,17 @@ const CLUBES_BASE = [
 const PALETA = [['#0B3A7E','#5BB6F2'],['#1F6F43','#F2F2F2'],['#7A1730','#F0F0F0'],['#123E8C','#D7263D'],['#5B2C83','#F5D000'],['#0F7C7C','#FFFFFF'],['#222222','#F28C00'],['#C8102E','#FFFFFF'],['#0D2C6C','#E21B23'],['#3A3A3A','#9AD0F5']];
 const hash = s => { let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))>>>0; return h; };
 
+/* ---------- asociación (cliente) ----------
+   En línea sale de la tabla asociaciones según el usuario. En demo, AMHSC. */
+const ASOC_DEMO = { id:'amhsc', nombre:'Asociación Mendocina de Hockey sobre Césped', sigla:'A.M.H.S.C.', ciudad:'Mendoza',
+  escudo_url:'img/asociaciones/amhsc.svg', color_1:'#122C6B', color_2:'#1F55B3', color_3:'#3E8EE0', color_4:'#6FC3F5', modulos:['estadios'] };
+let ASOC = ASOC_DEMO;
+const ALINEA = { nombre:'Alinea', producto:'Asociaciones', logo:'img/alinea.svg' };
+
 /* ---------- conexión a Supabase ----------
    Si js/config.js tiene URL y clave, y el servidor responde, la app trabaja en línea con login.
    Si no (por ejemplo dentro de la vista previa de Claude), queda en "modo demostración" en este dispositivo. */
-const CFG = window.AMHSC_CONFIG || {};
+const CFG = window.ALINEA_CONFIG || {};
 const Net = { sb:null, online:false };
 async function conectar(){
   if(!CFG.SUPABASE_URL||!CFG.SUPABASE_KEY||!window.supabase) return false;
@@ -110,7 +117,7 @@ async function conectar(){
 /* ---------- clubes ---------- */
 const Clubes = {
   list: [], pending: [],
-  _deco(c){ const [c1,c2]=PALETA[hash(c.id)%PALETA.length]; const img=c.id==='sel'?'img/escudo.svg':(c.escudo_url||c.img||null); return Object.assign({c1,c2},c,{img}); },
+  _deco(c){ const [c1,c2]=PALETA[hash(c.id)%PALETA.length]; const img=c.id==='sel'?ASOC.escudo_url:(c.escudo_url||c.img||null); return Object.assign({c1,c2},c,{img}); },
   async load(){
     if(Net.online){
       const {data,error}=await Net.sb.from('clubes').select('*').order('nombre');
@@ -136,13 +143,13 @@ const Clubes = {
   },
   async flush(){
     const nuevos=this.pending.splice(0); if(!nuevos.length) return;
-    const rows=nuevos.map(({id,nombre,corto,alias})=>({id,nombre,corto,alias}));
-    if(Net.online){ const {error}=await Net.sb.from('clubes').upsert(rows,{onConflict:'id',ignoreDuplicates:true}); if(error) throw error; }
+    const rows=nuevos.map(({id,nombre,corto,alias})=>({asociacion_id:ASOC.id,id,nombre,corto,alias}));
+    if(Net.online){ const {error}=await Net.sb.from('clubes').upsert(rows,{onConflict:'asociacion_id,id',ignoreDuplicates:true}); if(error) throw error; }
     else { const extra=U.store.get('amhsc-clubs-extra',[]); rows.forEach(r=>{ if(!extra.some(e=>e.id===r.id)) extra.push(r); }); U.store.set('amhsc-clubs-extra',extra); }
   },
   async setImg(id, blob, dataUrl){
     if(Net.online){
-      const path=id+'-'+Date.now()+'.png';
+      const path=ASOC.id+'/'+id+'-'+Date.now()+'.png';
       const up=await Net.sb.storage.from('escudos').upload(path,blob,{contentType:'image/png',upsert:true}); if(up.error) throw up.error;
       const url=Net.sb.storage.from('escudos').getPublicUrl(path).data.publicUrl;
       const {error}=await Net.sb.from('clubes').update({escudo_url:url}).eq('id',id); if(error) throw error;
@@ -191,13 +198,27 @@ const errMsg = e => { const m=(e&&e.message)||String(e); if(/row-level security|
 
 /* ---------- App (shell) ---------- */
 const App = {
-  CONFIG, U, Clubes, DB, Net, errMsg,
+  CONFIG, U, Clubes, DB, Net, errMsg, ALINEA,
+  get asoc(){ return ASOC; },
   modules: [], current: null,
   user: U.store.get('amhsc-user','torneo'),
   perfil: null,
   menuExtras: [],
   register(mod){ this.modules.push(mod); },
   go(id){ location.hash = id; },
+  // marca: Alinea afuera (login), la asociación adentro
+  brand(modo){
+    const r=document.documentElement.style, crest=U.$('.crest-big'), kick=U.$('.kick');
+    if(modo==='alinea'){
+      crest.src=ALINEA.logo; crest.alt='Alinea'; crest.classList.add('is-alinea');
+      kick.textContent='ALINEA · '+ALINEA.producto.toUpperCase();
+      [['--n1','#12263F'],['--n2','#1C3A5E'],['--n3','#2F5A86'],['--n4','#9BE23A']].forEach(([k,v])=>r.setProperty(k,v));
+      return;
+    }
+    crest.src=ASOC.escudo_url||ALINEA.logo; crest.alt='Escudo '+ASOC.sigla+' '+(ASOC.ciudad||''); crest.classList.remove('is-alinea');
+    kick.textContent=[ASOC.sigla,(ASOC.ciudad||'').toUpperCase()].filter(Boolean).join(' · ');
+    r.setProperty('--n1',ASOC.color_1); r.setProperty('--n2',ASOC.color_2); r.setProperty('--n3',ASOC.color_3); r.setProperty('--n4',ASOC.color_4);
+  },
   setHero(title, sub){ U.$('#heroT').textContent=title; U.$('#heroS').textContent=sub||''; },
   setSubtabs(items, active, onPick){
     const box=U.$('#subtabs');
@@ -206,6 +227,7 @@ const App = {
     if(!items||!items.length) U.$('#subtools').innerHTML='';
   },
   renderShell(){
+    U.$('.hright').style.visibility=this.perfil===false?'hidden':'';
     U.$('#modnav').innerHTML=this.perfil===false?'':this.modules.map(m=>`<a href="#${m.id}" ${this.current&&this.current.id===m.id?'aria-current="page"':''}>${U.esc(m.nombre)}${m.listo?'':' <small>Pronto</small>'}</a>`).join('');
     const a=CONFIG.AREAS[this.user]||{corto:'Sin área',color:'#8893AA',nombre:'Sin área asignada'};
     U.$('#whoDot').style.background=a.color; U.$('#whoDot').textContent=(this.perfil&&this.perfil.nombre||a.corto)[0].toUpperCase();
@@ -237,7 +259,7 @@ const App = {
     this.setSubtabs([]);
     mod.mount(root, this);
     this.renderShell();
-    document.title=mod.nombre+' · AMHSC';
+    document.title=mod.nombre+' · '+ASOC.sigla.replace(/\./g,'')+' · Alinea';
   },
   openSheet(html){ U.$('#sheet').innerHTML='<div class="grab"></div>'+html; U.$('#scrim').classList.add('open'); U.$('#sheet').scrollTop=0; },
   closeSheet(){ U.$('#scrim').classList.remove('open'); },
@@ -245,9 +267,9 @@ const App = {
 
   /* ----- login ----- */
   showLogin(msg){
-    this.perfil=false; this.renderShell(); this.setSubtabs([]); this.setHero('Ingresar','Planificación de estadios y selecciones');
+    this.perfil=false; this.brand('alinea'); this.renderShell(); this.setSubtabs([]); this.setHero('Ingresar',''); document.title='Ingresar · Alinea Asociaciones';
     U.$('#app').innerHTML=`<form class="login" id="loginF" novalidate>
-      <h2>Ingresá con tu usuario</h2><p class="sub3">Usá el mail y la contraseña que te dio la asociación.</p>
+      <img class="login-logo" src="img/alinea.svg" alt=""><h2>Alinea Asociaciones</h2><p class="sub3">Ingresá con el mail y la contraseña que te dio tu asociación.</p>
       ${msg?`<div class="warnbox on">${U.esc(msg)}</div>`:''}
       <div class="f"><label for="lMail">Mail</label><input id="lMail" type="email" autocomplete="email" required></div>
       <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password"></div>
@@ -274,13 +296,17 @@ const App = {
       const {data:{session}}=await Net.sb.auth.getSession();
       if(!session){ this.showLogin(); return; }
       const [{data:perfil},{data:areas}]=await Promise.all([Net.sb.from('perfiles').select('*').eq('id',session.user.id).single(),Net.sb.from('areas').select('*')]);
-      (areas||[]).forEach(a=>{ if(CONFIG.AREAS[a.id]) CONFIG.AREAS[a.id].tel=a.telefono||''; });
+      const {data:asoc}=await Net.sb.from('asociaciones').select('*').eq('id',perfil&&perfil.asociacion_id||'').maybeSingle();
+      if(asoc) ASOC=asoc;
+      if(areas&&areas.length){ const prev=CONFIG.AREAS; CONFIG.AREAS={};
+        areas.forEach(a=>{ CONFIG.AREAS[a.id]={nombre:a.nombre,corto:a.corto,cls:prev[a.id]?prev[a.id].cls:a.id,color:prev[a.id]?prev[a.id].color:a.color,tel:a.telefono||''}; }); }
       // estadios: salen de la tabla, así sumar una cancha es agregar una fila
       const {data:est}=await Net.sb.from('estadios').select('*').order('orden');
       if(est&&est.length){ CONFIG.ESTADIOS=est.map(x=>x.nombre); CONFIG.ABBR={}; CONFIG.CANCHAS_FIXTURE={}; est.forEach(x=>{ CONFIG.ABBR[x.nombre]=x.abreviatura; CONFIG.CANCHAS_FIXTURE[x.nombre]=x.alias_fixture||[x.nombre.toUpperCase()]; }); }
-      if(!perfil||!perfil.area){ await Net.sb.auth.signOut(); this.showLogin('Tu usuario todavía no tiene un área asignada. Pedile al administrador que la configure.'); return; }
+      if(!perfil||!perfil.area||!asoc){ await Net.sb.auth.signOut(); this.showLogin('Tu usuario todavía no tiene un área asignada. Pedile al administrador que la configure.'); return; }
       this.perfil=perfil; this.user=perfil.es_admin?U.store.get('amhsc-user',perfil.area):perfil.area; if(!CONFIG.AREAS[this.user]) this.user=perfil.area;
     }
+    this.brand();
     await Clubes.load();
     window.addEventListener('hashchange',()=>this.route());
     this.route();
@@ -293,5 +319,5 @@ App.placeholder = (id, nombre, sub, items) => ({
   mount(root, app){ app.setHero(nombre, sub); root.innerHTML=`<div class="soon"><h2>${U.esc(nombre)}</h2><p>Este módulo está en preparación. Va a compartir los mismos usuarios, clubes y datos que Estadios.</p><ul>${items.map(i=>`<li>${U.esc(i)}</li>`).join('')}</ul></div>`; }
 });
 
-window.AMHSC = App;
+window.Alinea = App;
 })();

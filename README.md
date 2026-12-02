@@ -1,4 +1,8 @@
-# Web AMHSC · módulo Estadios
+# Alinea Asociaciones
+
+Producto de **Alinea** para asociaciones deportivas. Una sola web y una sola base para todas las asociaciones: cada una ve solo sus datos, con su escudo y sus colores. Primer cliente: **A.M.H.S.C.** (Mendoza).
+
+## Módulo Estadios
 
 Prototipo funcional de la agenda de estadios (Godoy Cruz y Malvinas), armado para crecer con más secciones
 (Seleccionados, Convocatorias, Asistencias…). HTML, CSS y JavaScript sin frameworks ni compilación.
@@ -46,8 +50,11 @@ Prototipo funcional de la agenda de estadios (Godoy Cruz y Malvinas), armado par
 - Las migraciones están en el proyecto (Database → Migrations). Para bajarlas al repo: `supabase link --project-ref yzbhpwijuwnimkcuktqo` y `supabase db pull`.
 
 ### Tablas
+Todas llevan `asociacion_id`; la base filtra sola por la asociación del usuario (RLS) y, al cargar desde la web, completa la asociación sola.
+
 | Tabla | Para qué |
 |---|---|
+| `asociaciones` | cada cliente: nombre, sigla, ciudad, `escudo_url`, colores (`color_1`…`color_4`), plan y módulos |
 | `areas` | torneo / sel / adm, con color y teléfono de WhatsApp |
 | `estadios` | canchas (nombre, abreviatura, cómo aparecen en el fixture, `orden`). Para sumar una cancha alcanza con agregar una fila |
 | `clubes` | clubes, alias del fixture y `escudo_url` (archivos en el bucket público `escudos`) |
@@ -99,3 +106,9 @@ Prototipo funcional de la agenda de estadios (Godoy Cruz y Malvinas), armado par
 - Publicar la web en un hosting (archivos estáticos: sirve el sitio de la AMHSC, Netlify, Vercel o GitHub Pages).
 - Dar de alta los 3 usuarios y cargar los teléfonos de WhatsApp en la tabla `areas`.
 - Subir los escudos reales de los clubes desde la app.
+
+## Sumar una asociación nueva
+1. `insert into asociaciones (id, nombre, sigla, ciudad, escudo_url, color_1..color_4)` (id corto, ej. `asanjuan`). El escudo va en `img/asociaciones/<id>.svg` o en el bucket `escudos`.
+2. Cargar sus `areas` (torneo, sel, adm), `estadios` y `clubes` con ese `asociacion_id`.
+3. Autorizar usuarios en `usuarios_autorizados` (mail, área, `asociacion_id`) y crearlos en Authentication.
+Al entrar, cada usuario ve solo su asociación.

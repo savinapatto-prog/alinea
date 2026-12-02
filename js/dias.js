@@ -4,7 +4,7 @@
    ===================================================================== */
 (function(){
 'use strict';
-const App=window.AMHSC, C=App.CONFIG, U=App.U, DB=App.DB, $=U.$, esc=U.esc;
+const App=window.Alinea, C=App.CONFIG, U=App.U, DB=App.DB, $=U.$, esc=U.esc;
 const SEED=[['2026-12-08','Inmaculada Concepción de María'],['2026-12-25','Navidad'],['2027-01-01','Año Nuevo'],['2027-02-08','Carnaval'],['2027-02-09','Carnaval'],
   ['2027-03-24','Día de la Memoria por la Verdad y la Justicia'],['2027-03-25','Jueves Santo (no laborable)'],['2027-03-26','Viernes Santo'],['2027-04-02','Día del Veterano y de los Caídos en Malvinas'],
   ['2027-05-01','Día del Trabajador'],['2027-05-25','Revolución de Mayo'],['2027-06-20','Paso a la Inmortalidad del Gral. Belgrano'],['2027-06-21','Paso a la Inmortalidad del Gral. Güemes'],

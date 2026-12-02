@@ -5,7 +5,7 @@
    ===================================================================== */
 (function(){
 'use strict';
-const App=window.AMHSC, C=App.CONFIG, U=App.U, Clubes=App.Clubes, $=U.$, esc=U.esc;
+const App=window.Alinea, C=App.CONFIG, U=App.U, Clubes=App.Clubes, $=U.$, esc=U.esc;
 const CAT={PRIMERA:'Primera',SEGUNDA:'Segunda',TERCERA:'Tercera',CUARTA:'Cuarta',QUINTA:'Quinta',SEXTA:'Sexta',SEPTIMA:'Séptima',OCTAVA:'Octava',NOVENA:'Novena',DECIMA:'Décima',INTERMEDIA:'Intermedia'};
 const COLS={'PARTIDO NRO':'nro','FECHA NRO':'fechaNro','DIA':'dia','FECHA':'fecha','HORA':'hora','RAMA':'rama','DIVISION':'division','ZONA':'zona','CANCHA':'cancha','LOCAL':'local','VISITANTE':'visitante','ARBITRO':'arbitro'};
 
