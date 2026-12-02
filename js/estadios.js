@@ -187,8 +187,8 @@ function evBtn(it,p,H,compact){
 }
 
 /* ---------- vista semana ---------- */
-function renderWeek(v){
-  const mon=U.mondayOf(U.fromIso(S.day)),today=U.iso(new Date()),H=40,est=S.stadium;
+function renderWeek(v,H){
+  H=H||32;const mon=U.mondayOf(U.fromIso(S.day)),today=U.iso(new Date()),est=S.stadium;
   const c=document.createElement('section');c.className='card';
   const tot=Act.items.filter(x=>x.estadio===est&&x.fecha>=U.iso(mon)&&x.fecha<=U.iso(U.addDays(mon,6))).length;
   c.innerHTML=`<div class="chead"><div><h2>${est}</h2><p>${U.plural(tot,'actividad','actividades')} en la semana</p></div></div>`;
@@ -201,7 +201,14 @@ function renderWeek(v){
     const its=Act.items.filter(x=>x.fecha===k&&x.estadio===est),pos=layoutColumn(its);its.forEach(it=>col.appendChild(evBtn(it,pos.get(it.id),H,true)));body.appendChild(col)}
   wk.appendChild(body);c.appendChild(wk);v.appendChild(c);
   wk.querySelectorAll('.wkhead button').forEach(b=>b.onclick=()=>{S.day=b.dataset.d;S.view='dia';render()});
+  // la semana entra completa en la pantalla: alto de cada hora según el espacio disponible
+  if(!renderWeek._fit){
+    const top=body.getBoundingClientRect().top;
+    const H2=Math.max(20,Math.min(60,Math.floor((window.innerHeight-top-16)/(HORA_FIN-HORA_INI))));
+    if(Math.abs(H2-H)>1){renderWeek._fit=true;v.innerHTML='';renderWeek(v,H2);renderWeek._fit=false;}
+  }
 }
+window.addEventListener('resize',()=>{if(S.view==='semana'){clearTimeout(renderWeek._t);renderWeek._t=setTimeout(()=>render(),200)}});
 
 /* ---------- vista mes ---------- */
 function renderMonth(v){
