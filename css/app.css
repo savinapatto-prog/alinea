@@ -466,4 +466,26 @@ aside{display:flex;flex-direction:column;gap:16px;align-self:start}
 .brandfoot{text-align:center;color:var(--faint);font-size:12.5px;padding:18px 0 90px;display:flex;align-items:center;justify-content:center;gap:6px}
 .brandfoot img{width:16px;height:16px}
 
-.login-asoc .login-logo{width:auto;height:72px;object-fit:contain}
+
+/* ===== ingreso de Seleccionados con la marca de la asociación (…/?salta, …/?mendoza) ===== */
+body.login-full{min-height:100vh;min-height:100dvh;background:linear-gradient(160deg,var(--n1) 0%,var(--n2) 55%,var(--n3) 100%);position:relative}
+body.login-full::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;
+  background:repeating-linear-gradient(-66deg,transparent 0 150px,rgba(255,255,255,.9) 150px 151px,transparent 151px 300px)}
+body.login-full .hero,body.login-full .brandfoot{display:none}
+body.login-full #app{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:70px 16px 40px;position:relative}
+.lx{position:relative;width:100%;max-width:420px;background:#fff;border-radius:24px;box-shadow:0 30px 70px rgba(0,0,0,.35);padding:70px 32px 24px;text-align:center}
+.lx-crest{position:absolute;left:50%;top:-56px;transform:translateX(-50%);height:112px;width:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}
+.lx-kick{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted,#6b6b6b);font-weight:600}
+.lx h2{margin:4px 0 2px;font-size:32px;line-height:1.1;font-weight:700;color:var(--n2);letter-spacing:-.01em}
+.lx-sub{margin:0 0 18px;color:var(--muted,#6b6b6b)}
+.lx .f{text-align:left;margin-bottom:12px}
+.lx .f label{font-weight:600;font-size:13px;color:var(--muted,#6b6b6b)}
+.lx .f input{height:48px;border-radius:12px;font-size:16px}
+.lx .err{text-align:left}
+.lx-btn,.lx-btn2{display:block;width:100%;height:48px;border-radius:12px;font:inherit;font-weight:600;font-size:16px;cursor:pointer;margin-top:10px}
+.lx-btn{border:0;color:#fff;background:var(--n2);box-shadow:0 8px 18px color-mix(in srgb,var(--n2) 35%,transparent)}
+.lx-btn:hover{background:var(--n1)}
+.lx-btn2{background:#fff;color:var(--n2);border:1.5px solid color-mix(in srgb,var(--n2) 25%,#ddd)}
+.lx-foot{margin:16px 0 0;font-size:13px;color:var(--muted,#6b6b6b)}
+.lx-foot button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+@media (max-width:480px){.lx{padding:64px 20px 22px}.lx h2{font-size:28px}}

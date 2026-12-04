@@ -280,10 +280,20 @@ const App = {
   showLogin(msg){
     const mk=marcaLogin();
     this.perfil=false; if(mk){ ASOC=Object.assign({},ASOC,mk); this.brand(); } else this.brand('alinea');
-    this.renderShell(); this.setSubtabs([]); this.setHero('Ingresar',mk?mk.nombre:''); document.title='Ingresar · '+(mk?mk.sigla+' · Alinea':'Alinea Asociaciones');
-    U.$('#app').innerHTML=`<form class="login${mk?' login-asoc':''}" id="loginF" novalidate>
-      ${mk?`<img class="login-logo" src="${U.esc(mk.escudo_url)}" alt="Escudo ${U.esc(mk.sigla)}"><h2>${U.esc(mk.nombre)}</h2><p class="sub3">Ingresá con el mail y la contraseña que te dio la asociación.</p>`
-        :`<img class="login-logo" src="img/alinea.svg" alt=""><h2>Alinea Asociaciones</h2><p class="sub3">Ingresá con el mail y la contraseña que te dio tu asociación.</p>`}
+    this.renderShell(); this.setSubtabs([]); this.setHero('Ingresar',mk?mk.nombre:''); document.title='Ingresar · '+(mk?'Seleccionados '+mk.sigla:'Alinea Asociaciones');
+    document.body.classList.toggle('login-full',!!mk);
+    U.$('#app').innerHTML=mk?`<form class="lx" id="loginF" novalidate>
+      <img class="lx-crest" src="${U.esc(mk.escudo_url)}" alt="Escudo ${U.esc(mk.sigla)}">
+      <div class="lx-kick">${U.esc(mk.nombre)}</div><h2>Seleccionados</h2><p class="lx-sub">Ingresá con tu cuenta</p>
+      ${msg?`<div class="warnbox on">${U.esc(msg)}</div>`:''}
+      <div class="f"><label for="lMail">Email</label><input id="lMail" type="email" autocomplete="username" required></div>
+      <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password"></div>
+      <div class="err" id="lErr"></div>
+      <button class="lx-btn" type="submit">Ingresar</button>
+      <button class="lx-btn2" type="button" id="lFace">Ingresar con Face ID</button>
+      <p class="lx-foot"><button type="button" id="lLink">¿Olvidaste tu contraseña?</button> · Alinea</p>
+    </form>`:`<form class="login" id="loginF" novalidate>
+      <img class="login-logo" src="img/alinea.svg" alt=""><h2>Alinea Asociaciones</h2><p class="sub3">Ingresá con el mail y la contraseña que te dio tu asociación.</p>
       ${msg?`<div class="warnbox on">${U.esc(msg)}</div>`:''}
       <div class="f"><label for="lMail">Mail</label><input id="lMail" type="email" autocomplete="email" required></div>
       <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password"></div>
@@ -293,7 +303,13 @@ const App = {
     const err=t=>{ const e=U.$('#lErr'); e.textContent=t; e.classList.toggle('on',!!t); };
     U.$('#loginF').onsubmit=async e=>{ e.preventDefault(); err('');
       const {error}=await Net.sb.auth.signInWithPassword({email:U.$('#lMail').value.trim(),password:U.$('#lPass').value});
-      if(error) err('Mail o contraseña incorrectos.'); else location.reload(); };
+      if(error){ err('Mail o contraseña incorrectos.'); return; }
+      try{ if(window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({id:U.$('#lMail').value.trim(),password:U.$('#lPass').value})); }catch(e){}
+      location.reload(); };
+    if(U.$('#lFace')) U.$('#lFace').onclick=async()=>{ err('');
+      try{ if(window.PasswordCredential&&navigator.credentials){ const c=await navigator.credentials.get({password:true,mediation:'required'});
+          if(c&&c.password){ U.$('#lMail').value=c.id; U.$('#lPass').value=c.password; U.$('#loginF').requestSubmit(); return; } } }catch(e){}
+      U.$('#lMail').focus(); err('Tocá el campo Email y elegí tu usuario guardado: el teléfono te lo completa con Face ID o huella.'); };
     U.$('#lLink').onclick=async()=>{ const email=U.$('#lMail').value.trim(); if(!email) return err('Escribí tu mail primero.');
       const {error}=await Net.sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
       err(error?'No pude enviar el link: '+error.message:''); if(!error) this.toast('Te mandamos un link a '+email); };
@@ -322,7 +338,7 @@ const App = {
       if(!perfil||(!perfil.area&&!soloSel)||!asoc){ await Net.sb.auth.signOut(); this.showLogin('Tu usuario todavía no tiene un área asignada. Pedile al administrador que la configure.'); return; }
       this.perfil=perfil; this.soloSel=soloSel; this.user=soloSel?null:perfil.es_admin?U.store.get('amhsc-user',perfil.area):perfil.area; if(!CONFIG.AREAS[this.user]) this.user=perfil.area;
     }
-    this.brand();
+    document.body.classList.remove('login-full'); this.brand();
     // módulos según la asociación: los que no contrató se ven como "Pronto" (si tienen vista previa) o no se ven
     const mods=(ASOC.modulos||['estadios']).filter(m=>!(this.soloSel&&m==='estadios'));
     this.modules=this.modules.map(m=>mods.includes(m.id)?m:(m.pronto?App.placeholder(m.id,m.pronto.nombre,m.pronto.sub,m.pronto.items):null)).filter(Boolean);
