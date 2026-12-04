@@ -303,12 +303,14 @@ const App = {
       // estadios: salen de la tabla, así sumar una cancha es agregar una fila
       const {data:est}=await Net.sb.from('estadios').select('*').order('orden');
       if(est&&est.length){ CONFIG.ESTADIOS=est.map(x=>x.nombre); CONFIG.ABBR={}; CONFIG.CANCHAS_FIXTURE={}; est.forEach(x=>{ CONFIG.ABBR[x.nombre]=x.abreviatura; CONFIG.CANCHAS_FIXTURE[x.nombre]=x.alias_fixture||[x.nombre.toUpperCase()]; }); }
-      if(!perfil||!perfil.area||!asoc){ await Net.sb.auth.signOut(); this.showLogin('Tu usuario todavía no tiene un área asignada. Pedile al administrador que la configure.'); return; }
-      this.perfil=perfil; this.user=perfil.es_admin?U.store.get('amhsc-user',perfil.area):perfil.area; if(!CONFIG.AREAS[this.user]) this.user=perfil.area;
+      // usuarios solo de Seleccionados (sin área de Estadios): entran si la asociación tiene el módulo
+      const soloSel=!!(perfil&&!perfil.area&&asoc&&(asoc.modulos||[]).includes('seleccionados'));
+      if(!perfil||(!perfil.area&&!soloSel)||!asoc){ await Net.sb.auth.signOut(); this.showLogin('Tu usuario todavía no tiene un área asignada. Pedile al administrador que la configure.'); return; }
+      this.perfil=perfil; this.soloSel=soloSel; this.user=soloSel?null:perfil.es_admin?U.store.get('amhsc-user',perfil.area):perfil.area; if(!CONFIG.AREAS[this.user]) this.user=perfil.area;
     }
     this.brand();
     // módulos según la asociación: los que no contrató se ven como "Pronto" (si tienen vista previa) o no se ven
-    const mods=ASOC.modulos||['estadios'];
+    const mods=(ASOC.modulos||['estadios']).filter(m=>!(this.soloSel&&m==='estadios'));
     this.modules=this.modules.map(m=>mods.includes(m.id)?m:(m.pronto?App.placeholder(m.id,m.pronto.nombre,m.pronto.sub,m.pronto.items):null)).filter(Boolean);
     this.conEstadios=mods.includes('estadios');
     await Clubes.load();

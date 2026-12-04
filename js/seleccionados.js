@@ -8,7 +8,9 @@
 'use strict';
 const App=window.Alinea, U=App.U, esc=U.esc, Net=App.Net;
 
-const CATS=['Sub-12','Sub-14','Sub-16','Sub-19','Mayores'];
+// categorías: salen de los datos de cada asociación (Salta: Sub-12…Mayores; Mendoza: Sub-14…Mayor)
+const ORDEN=['Sub-10','Sub-12','Sub-14','Sub-15','Sub-16','Sub-17','Sub-18','Sub-19','Sub-21','Mayores','Mayor'];
+let CATS=['Sub-12','Sub-14','Sub-16','Sub-19','Mayores'];
 const RAMAS=[['D','Damas'],['C','Caballeros']];
 const ESTADOS=['Seguimiento','Preselección','Seleccionado'];
 const PUESTO={D:['Arquera','Defensora','Volante','Delantera'],C:['Arquero','Defensor','Volante','Delantero']};
@@ -57,6 +59,9 @@ async function cargar(){
   S.jug=jug.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
   S.ent=ent.sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
   S.asi=new Map(asi.map(a=>[a.entrenamiento_id+'|'+a.jugador_id,a.estado]));
+  const cs=[...new Set(jug.map(j=>j.categoria).concat(ent.map(e=>e.categoria)))];
+  if(R().categoria&&!cs.includes(R().categoria)) cs.push(R().categoria);
+  if(cs.length) CATS=cs.sort((a,b)=>((ORDEN.indexOf(a)+1)||99)-((ORDEN.indexOf(b)+1)||99)||a.localeCompare(b));
   // grupo por defecto según el rol
   if(!S.loaded){
     const rs=ramasVisibles(); if(rs.length&&!rs.some(x=>x[0]===S.r)) S.r=rs[0][0];
