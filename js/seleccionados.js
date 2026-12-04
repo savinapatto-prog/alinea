@@ -126,7 +126,7 @@ function inicio(){
   if(ve('planteles')) T.push({t:'Seleccionados',s:fijo?ramaN(r)+' '+fijo:vis.length+' '+jws(r)+' · '+ramaN(r),i:'team',c:'#2d4f9e',bg:'#e3eaf7',on:"SX.go('planteles')",it:[['Seleccionados',"SX.go('planteles')",''],['Perfiles',"SX.go('planteles')",''],['Listados',"SX.go('listados')",''],['Evaluaciones',"SX.go('eval')",'']]});
   if(ve('entr')) T.push({t:'Entrenamientos',s:'Martes y jueves 19 hs',i:'cal',c:'#2f8a78',bg:'#dff0ec',on:"SX.go('entr')",it:[['Entrenamientos y asistencia',"SX.go('entr')",''],['Crear',"SX.go('entr');SX.crear()",''],['Suspender',"SX.go('entr');SX.suspender()",'']]});
   if(ve('cuerpo')){ const pa=agendaItems().filter(a=>a.fecha>=hoy()&&a.fecha<=U.iso(U.addDays(new Date(),7))).length;
-    const inc=S.st.filter(x=>faltan(x).length||certPend(x)).length;
+    const inc=stAct().filter(x=>faltan(x).length||certPend(x)).length;
     T.push({t:'Cuerpo técnico',s:esHC()?'Plantel, agenda y accesos':'Plantel y agenda',i:'staff',c:'#6b4fa0',bg:'#ece6f6',on:"SX.ctab('plantel')",it:[['Plantel',"SX.ctab('plantel')",esHC()&&inc?inc:''],['Agenda',"SX.ctab('agenda')",pa||''],...(esHC()?[['Accesos',"SX.ctab('accesos')",'']]:[])]}); }
   if(ve('comunicacion')) T.push({dev:1,t:'Comunicación',s:'Todo por WhatsApp',i:'msg',c:'#1f9d55',bg:'#e3f4ea',it:esHC()?[['Avisos'],['Mensajes a los entrenadores']]:[['Mensajes del Head Coach']]});
   if(ve('torneos')) T.push({dev:1,t:'Torneos Argentinos',s:'Fixture, rivales y evaluación',i:'trophy',c:'#d58a1f',bg:'#fbeedb',it:[['Fixture'],['Análisis rival'],['Evaluaciones por partido']]});
@@ -481,24 +481,25 @@ const certPend=x=>certEstado(x)[1]!=='ok';
 const gruposTxt=g=>{ g=g||[]; if(!g.length) return ''; if(g.length>3) return g.length+' seleccionados';
   return g.map(x=>{ const [r,c]=x.split('|'); return ramaN(r)+' '+c; }).join(', '); };
 const avatar=(x,big)=>x.foto?`<img class="sx-foto${big?' big':''}" src="${esc(x.foto)}" alt="">`:`<span class="sx-ini${big?' big':''}">${ini(x.nombre)}</span>`;
+const stAct=()=>S.st.filter(x=>!x.baja), fBaja=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 const editaFicha=x=>esHC()||(R().rol==='entrenador'&&(x.grupos||[]).length&&x.grupos.every(g=>{ const [r,c]=g.split('|'); return editaGrupo(r,c); }));
 function plantel(tabs){
-  const F=S.stf||'todos', L=S.st, inc=L.filter(x=>faltan(x).length), cp=L.filter(certPend), q=U.norm(S.stq||'');
-  const V=(F==='inc'?inc:F==='cert'?cp:L).filter(x=>!q||U.norm(x.nombre+' '+x.funcion).includes(q));
+  const F=S.stf||'todos', L=stAct(), B=S.st.filter(x=>x.baja), inc=L.filter(x=>faltan(x).length), cp=L.filter(certPend), q=U.norm(S.stq||'');
+  const V=(F==='inc'?inc:F==='cert'?cp:F==='baja'?B:L).filter(x=>!q||U.norm(x.nombre+' '+x.funcion).includes(q));
   const ed=esHC()||R().rol==='entrenador';
   const row=x=>{ const fa=faltan(x), ce=certEstado(x), tw=telWa(x.telefono), mio=String(x.email||'').toLowerCase()===miEmail();
     return `<div class="sx-stf ${editaFicha(x)||mio?'sx-click':''}" ${editaFicha(x)||mio?`onclick="SX.stEdit('${x.id}')"`:''}>${avatar(x)}
     <div class="t"><b>${esc(x.nombre)}${mio?' <span class="sx-pill b">Vos</span>':''}</b><div>${esc(x.funcion)}${x.grupos&&x.grupos.length?' · '+esc(gruposTxt(x.grupos)):''}</div>
-    ${fa.length?`<div class="sx-falta">Falta: ${fa.join(', ')}</div>`:''}<span class="sx-pill ${ce[1]} sx-cert">Certificado: ${ce[0].toLowerCase()}</span></div>
+    ${x.baja?`<span class="sx-pill g sx-cert">Dado de baja el ${fBaja(x.baja)}</span>`:`${fa.length?`<div class="sx-falta">Falta: ${fa.join(', ')}</div>`:''}<span class="sx-pill ${ce[1]} sx-cert">Certificado: ${ce[0].toLowerCase()}</span>`}</div>
     <div class="sx-stb">${tw?`<a class="sx-wabtn" target="_blank" rel="noopener" href="https://wa.me/${tw}" onclick="event.stopPropagation()">WhatsApp</a><a class="sx-callbtn" href="tel:${esc(String(x.telefono).replace(/[^\d+]/g,''))}" onclick="event.stopPropagation()">Llamar</a>`:'<span class="sx-pill g">Sin teléfono</span>'}</div></div>`; };
   const yo=yoStaff();
   return `<div class="sx-top"><div><h2>Plantel del cuerpo técnico</h2><p>${esHC()?'Todos los seleccionados de '+esc(App.asoc.nombre):'Tu seleccionado'} · tocá una persona para ver su ficha</p></div><div class="sx-sp"></div>${tabs}</div>
   <div class="sx-stbar"><div class="sx-chips" role="group" aria-label="Filtro">
    <button class="sx-chip" aria-pressed="${F==='todos'}" onclick="SX.stf('todos')">Todos · ${L.length}</button>
    <button class="sx-chip" aria-pressed="${F==='inc'}" onclick="SX.stf('inc')">Datos incompletos · ${inc.length}</button>
-   <button class="sx-chip" aria-pressed="${F==='cert'}" onclick="SX.stf('cert')">Certificado pendiente · ${cp.length}</button></div>
+   <button class="sx-chip" aria-pressed="${F==='cert'}" onclick="SX.stf('cert')">Certificado pendiente · ${cp.length}</button>${B.length&&ed?`<button class="sx-chip" aria-pressed="${F==='baja'}" onclick="SX.stf('baja')">Dados de baja · ${B.length}</button>`:''}</div>
    <div class="sx-sp"></div><input class="sx-buscar" id="sxStq" type="search" placeholder="Buscar por nombre" value="${esc(S.stq||'')}" oninput="SX.stq(this.value)" aria-label="Buscar por nombre"><button class="sx-btn sm" onclick="SX.miPerfil()">Mi perfil</button>${ed?'<button class="sx-btn p sm" onclick="SX.stEdit()">+ Sumar</button>':''}</div>
-  <div class="sx-stlist" id="sxStL">${V.map(row).join('')||'<div class="sx-empty">'+(q?'No encontré a nadie con ese nombre':'No hay nadie en esta lista')+'</div>'}</div>`;
+  <div class="sx-stlist" id="sxStL">${V.map(row).join('')||'<div class="sx-empty">'+(q?'No encontré a nadie con ese nombre':'No hay nadie en esta lista')+'</div>'}</div>${F==='baja'&&B.length?'<p class="sx-note">Las fichas dadas de baja quedan guardadas. Tocá una para verla o volver a sumarla.</p>':''}`;
 }
 function miPerfil(){ const y=yoStaff(); if(y) return stEdit(y.id); stEdit(null,true); }
 function stEdit(id,propio){
@@ -533,7 +534,7 @@ function stEdit(id,propio){
    <div class="f"><label for="sxSo">Notas</label><textarea id="sxSo" rows="2">${esc(x.obs||'')}</textarea></div></div>
   <button class="sx-btn p" style="width:100%;margin-top:4px" onclick="SX.stGo(this)">Guardar</button>
   ${mio?'<button class="sx-btn" style="width:100%;margin-top:10px" onclick="SX.clave()">Cambiar mi contraseña</button>':''}
-  <div class="actions" style="justify-content:space-between;margin-top:10px">${id&&editaFicha(x)?`<button class="btn" style="color:var(--rd)" onclick="SX.stDel('${id}')">Sacar del plantel</button>`:'<span></span>'}<button class="btn" onclick="App_close()">Cerrar</button></div>`,true);
+  <div class="actions" style="justify-content:space-between;margin-top:10px">${id&&editaFicha(x)&&!(String(x.email||'').toLowerCase()===miEmail()&&miEmail())?(x.baja?`<button class="btn" style="color:var(--ok)" onclick="SX.stAlta('${id}')">Volver a sumar al plantel</button>`:`<button class="btn" style="color:var(--rd)" onclick="SX.stDel('${id}')">Sacar del plantel</button>`):'<span></span>'}<button class="btn" onclick="App_close()">Cerrar</button></div>`,true);
 }
 function stArch(inp,tipo){ const fs=[...(inp.files||[])]; if(!fs.length) return; if(fs.some(f=>f.size>5*1024*1024)) return toast('Cada archivo tiene que pesar menos de 5 MB.');
   if(tipo==='dni'){ S._dni=fs[0]; const l=U.$('#sxDniL span'); if(l) l.textContent='✓ '+fs[0].name.slice(0,28); return; }
@@ -572,8 +573,17 @@ async function stGo(b){
     S.st=S.st.filter(y=>y.id!==data[0].id).concat(data).sort((a,c)=>a.orden-c.orden||a.nombre.localeCompare(c.nombre)); App_close(); draw(); toast('Ficha guardada'); }
   catch(e){ b.disabled=false; b.textContent='Guardar'; fail(e); }
 }
-async function stDel(id){ const x=S.st.find(y=>y.id===id); if(!x||!confirmar('¿Sacar a '+x.nombre+' del plantel?')) return;
-  try{ const {error}=await Net.sb.from('sel_staff').delete().eq('id',id); if(error) throw error; S.st=S.st.filter(y=>y.id!==id); App_close(); draw(); toast('Listo'); }catch(e){ fail(e); } }
+const accDe=x=>x.email&&S.roles.find(r=>r.email===String(x.email).toLowerCase()&&r.rol!=='admin');
+async function stDel(id){ const x=S.st.find(y=>y.id===id); if(!x) return;
+  const ac=accDe(x)&&accDe(x).activo!==false;
+  if(!confirmar('¿Sacar a '+x.nombre+' del plantel? Su ficha no se borra: queda guardada en "Dados de baja" y la podés volver a sumar cuando quieras.'+(ac?' Además deja de poder entrar a la app.':''))) return;
+  try{ const {data,error}=await Net.sb.rpc('sel_staff_baja',{p_id:id,p_baja:true}); if(error) throw error;
+    x.baja=U.iso(new Date()); if(data==='acceso_cortado'){ const a=accDe(x); if(a) a.activo=false; }
+    App_close(); draw(); toast(data==='acceso_cortado'?'Dado de baja y sin acceso a la app':'Dado de baja'); }catch(e){ fail(e); } }
+async function stAlta(id){ const x=S.st.find(y=>y.id===id); if(!x) return;
+  try{ const {data,error}=await Net.sb.rpc('sel_staff_baja',{p_id:id,p_baja:false}); if(error) throw error;
+    x.baja=null; if(data==='acceso_vuelto'){ const a=accDe(x); if(a) a.activo=true; }
+    if(!S.st.some(y=>y.baja)) S.stf='todos'; App_close(); draw(); toast(data==='acceso_vuelto'?'De vuelta en el plantel, con acceso a la app':'De vuelta en el plantel'); }catch(e){ fail(e); } }
 function clave(){
   S.sheet={t:'clave'};
   openS(`<h2>Cambiar mi contraseña</h2><p class="sub3">La vas a usar la próxima vez que entres</p>
@@ -715,7 +725,7 @@ window.SX={go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
   perfil,asis,mk,crear,crearGo,suspender,suspGo,reactivar,
   ct(id,v){ const M=S.cortes[S.r+S.c]=S.cortes[S.r+S.c]||{}; if(v) M[id]=1; else delete M[id]; draw(); },
-  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,stEdit,stGo,stDel,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
+  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,stEdit,stGo,stDel,stAlta,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
   ctGo,volver,novoy,voy,alta,altaGo,subir,subirGo,ev,estado,doc,obs,esq:esqSet,pos,baja,tests,testsGo,lesion,lesionGo,alta_med:altaMed,reiniciar,reiniciarGo};
 
 /* ---------- registro ---------- */

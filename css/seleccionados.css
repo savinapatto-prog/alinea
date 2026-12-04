@@ -196,3 +196,5 @@
 .sx-file.new{padding:7px 10px;background:#e3f4ea;color:#1f7a45}
 .sx-uplb{cursor:pointer;display:inline-flex!important;align-items:center}
 @media (max-width:640px){.sx-buscar{flex:1 1 100%;min-width:0;order:-1}}
+
+.sx-note{color:var(--muted);font-size:13px;margin:10px 2px 0}
