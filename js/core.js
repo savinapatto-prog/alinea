@@ -367,3 +367,20 @@ App.placeholder = (id, nombre, sub, items) => ({
 
 window.Alinea = App;
 })();
+
+/* Si hay una versión nueva publicada, la página se actualiza sola (Safari guarda la anterior un rato). */
+(function(){
+  if(/[?&]act=/.test(location.search)){ const q=location.search.slice(1).split('&').filter(x=>x&&!x.startsWith('act=')); history.replaceState(null,'',location.pathname+(q.length?'?'+q.join('&'):'')+location.hash); }
+  const firma=d=>[...d.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>(e.getAttribute('src')||e.getAttribute('href')||'').split('?v=')[1]||'').join('|');
+  let mia='', ult=0;
+  async function revisar(){
+    if(!mia||Date.now()-ult<60000) return; ult=Date.now();
+    try{
+      const t=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');
+      if(!t) return; const nueva=firma(new DOMParser().parseFromString(t,'text/html'));
+      if(nueva&&nueva!==mia&&sessionStorage.getItem('alinea-act')!==nueva&&!document.querySelector('#sheet.open, .sheet.open')){ sessionStorage.setItem('alinea-act',nueva); const q=location.search.slice(1).split('&').filter(x=>x&&!x.startsWith('act=')); q.push('act='+Date.now()); location.replace(location.pathname+'?'+q.join('&')+location.hash); }
+    }catch(e){}
+  }
+  window.addEventListener('load',()=>{ mia=firma(document); setTimeout(revisar,1500); });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') revisar(); });
+})();
