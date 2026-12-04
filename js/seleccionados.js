@@ -604,19 +604,50 @@ function agendaItems(){
 const diaLargo=f=>{ const d=U.fromIso(f); return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); };
 function waTxt(a){ return [`*${a.titulo}*${a.tipo!=='Otro'&&a.tipo!==a.titulo?' ('+a.tipo.toLowerCase()+')':''}`,`📅 ${diaLargo(a.fecha)}${a.hora?' · '+hm(a.hora)+' hs':''}`,a.lugar?`📍 ${a.lugar}`:'',`👥 ${a.quien||grupoTxt(a.rama,a.categoria)}`,a.notas?`📝 ${a.notas}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n'); }
 const waAg=a=>'https://wa.me/?text='+encodeURIComponent(waTxt(a));
+const WA_IC='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
+const agRango=()=>{ const f=U.fromIso(S.agF||hoy());
+  if((S.agV||'semana')==='mes'){ const p=new Date(f.getFullYear(),f.getMonth(),1), u=new Date(f.getFullYear(),f.getMonth()+1,0); return [U.iso(p),U.iso(u)]; }
+  const m=U.mondayOf(f); return [U.iso(m),U.iso(U.addDays(m,6))]; };
+function waPerTxt(){ const [r0,r1]=agRango(), L=agendaItems().filter(a=>a.fecha>=r0&&a.fecha<=r1), mes=S.agV==='mes';
+  const tit=mes?`*AGENDA DE ${U.MESES[U.fromIso(r0).getMonth()].toUpperCase()}*`:`*AGENDA DE LA SEMANA* (${fCorta(r0)} al ${fCorta(r1)})`;
+  const by={}; L.forEach(a=>(by[a.fecha]=by[a.fecha]||[]).push(a));
+  const dias=Object.keys(by).sort().map(k=>`\n📅 *${U.cap(diaLargo(k))}*\n`+by[k].map(a=>`• ${a.hora?hm(a.hora)+' hs · ':''}${a.titulo}${a.lugar?' · '+a.lugar:''}${a.quien&&a.quien!=='Todo el cuerpo técnico'?' ('+a.quien+')':''}`).join('\n'));
+  return [tit,...(dias.length?dias:['\nNo hay nada agendado.']),`\n— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].join('\n'); }
+function agCard(a,min){ const c=agCol[a.tipo]||agCol.Otro;
+  return `<div class="sx-ae ${a.conc?'':'sx-click'}${min?' min':''}" style="--ev:${c[1]};--evb:${c[0]}" ${a.conc?'':`onclick="SX.agEdit('${a.id}')"`}>
+   <div class="sx-aeh"><span class="sx-aet">${a.hora?hm(a.hora):'Todo el día'}</span><span class="sx-aek">${a.tipo}</span></div>
+   <b>${esc(a.titulo)}</b>${a.lugar?`<span class="sx-ael">📍 ${esc(a.lugar)}</span>`:''}<span class="sx-ael">👥 ${esc(a.quien)}</span>${!min&&a.notas?`<span class="sx-ael">📝 ${esc(a.notas)}</span>`:''}
+   <a class="sx-aewa" target="_blank" rel="noopener" href="${waAg(a)}" onclick="event.stopPropagation()" aria-label="Mandar por WhatsApp">${WA_IC}<span>WhatsApp</span></a></div>`; }
 function agenda(tabs){
-  const h=hoy(), all=agendaItems(), prox=all.filter(a=>a.fecha>=h), pas=all.filter(a=>a.fecha<h).reverse().slice(0,8);
-  const row=a=>{ const x=fx(a.fecha), c=agCol[a.tipo]||agCol.Otro;
-    return `<div class="sx-row ${a.conc?'':'sx-click'}" ${a.conc?'':`onclick="SX.agEdit('${a.id}')"`}><div class="sx-dt"><small>${x.w}</small><b>${x.d}</b><small>${x.m}</small></div>
-    <div class="t"><b>${esc(a.titulo)}</b><div>${a.hora?hm(a.hora)+' hs · ':''}${a.lugar?esc(a.lugar)+' · ':''}${esc(a.quien)}</div>${a.notas?`<div>${esc(a.notas)}</div>`:''}</div>
-    <div class="sx-agr"><span class="sx-pill" style="background:${c[0]};color:${c[1]}">${a.tipo}</span><a class="sx-wabtn" target="_blank" rel="noopener" href="${waAg(a)}" onclick="event.stopPropagation()">WhatsApp</a></div></div>`; };
+  const h=hoy(), V=S.agV||'semana', F=S.agF||h, [r0,r1]=agRango(), all=agendaItems(), en=all.filter(a=>a.fecha>=r0&&a.fecha<=r1);
+  const dia=k=>en.filter(a=>a.fecha===k);
+  const f0=U.fromIso(r0), titulo=V==='mes'?U.cap(U.MESES[f0.getMonth()])+' '+f0.getFullYear():`${fCorta(r0)} al ${fCorta(r1)}`;
+  let cuerpo='';
+  if(V==='semana'){
+    cuerpo=`<div class="sx-wk">${[0,1,2,3,4,5,6].map(i=>{ const d=U.addDays(f0,i), k=U.iso(d), L=dia(k);
+      return `<div class="sx-wkd${k===h?' hoy':''}${L.length?'':' vacio'}"><div class="sx-wkh"><span>${U.DIAS[d.getDay()]}</span><b>${d.getDate()}</b>${k===h?'<em>Hoy</em>':''}<button class="sx-wkadd" onclick="SX.agEdit(null,'${k}')" aria-label="Agregar el ${U.fmtDia(k)}">+</button></div>
+      <div class="sx-wkl">${L.map(a=>agCard(a,1)).join('')||'<span class="sx-libre">Libre</span>'}</div></div>`; }).join('')}</div>`;
+  } else {
+    const ini=U.mondayOf(f0), fin=U.fromIso(r1), sem=Math.ceil((Math.round((fin-ini)/864e5)+1)/7), sel=S.agD&&S.agD>=r0&&S.agD<=r1?S.agD:(h>=r0&&h<=r1?h:r0);
+    let g='';
+    for(let i=0;i<sem*7;i++){ const d=U.addDays(ini,i), k=U.iso(d), fuera=d.getMonth()!==f0.getMonth(), L=fuera?[]:dia(k);
+      g+=`<button class="sx-mc${fuera?' out':''}${k===h?' hoy':''}${k===sel?' sel':''}" ${fuera?'disabled':`onclick="SX.agDia('${k}')"`} aria-label="${U.fmtDia(k)}: ${L.length} en la agenda"><span class="n">${d.getDate()}</span>
+       <span class="sx-mcl">${L.slice(0,3).map(a=>{ const c=agCol[a.tipo]||agCol.Otro; return `<i style="--ev:${c[1]};--evb:${c[0]}"><b>${a.hora?hm(a.hora)+' ':''}</b>${esc(a.titulo)}</i>`; }).join('')}${L.length>3?`<small>+${L.length-3}</small>`:''}</span></button>`; }
+    const Ls=dia(sel);
+    cuerpo=`<div class="sx-mo"><div class="sx-moh">${['lun','mar','mié','jue','vie','sáb','dom'].map(x=>`<span>${x}</span>`).join('')}</div><div class="sx-mog">${g}</div></div>
+    <div class="sx-mod"><div class="sx-h" style="margin:0 0 10px"><h3 style="margin:0">${U.cap(diaLargo(sel))}</h3><button class="sx-btn sm" onclick="SX.agEdit(null,'${sel}')">+ Agregar</button></div>
+    <div class="sx-mdl">${Ls.map(a=>agCard(a)).join('')||'<div class="sx-empty" style="padding:14px">Día libre</div>'}</div></div>`;
+  }
   return `<div class="sx-top"><div><h2>Agenda del cuerpo técnico</h2><p>Reuniones, viajes y partidos${esHC()?'':' de tu seleccionado'} · las concentraciones salen de Entrenamientos</p></div><div class="sx-sp"></div>${tabs}</div>
-  <div class="sx-grid"><div><div class="sx-card"><div class="sx-h" style="margin-top:0"><h3 style="margin:0">Próximo</h3><button class="sx-btn p sm" onclick="SX.agEdit()">+ Nuevo</button></div>
-  ${prox.map(row).join('')||'<div class="sx-empty">No hay nada agendado</div>'}</div></div>
-  <div><div class="sx-card"><h3>Lo último</h3>${pas.map(row).join('')||'<div class="s" style="margin:0">Todavía no hay nada</div>'}</div></div></div>`;
+  <div class="sx-card sx-agc">
+   <div class="sx-agbar"><div class="sx-seg" role="group" aria-label="Vista"><button aria-pressed="${V==='semana'}" onclick="SX.agV('semana')">Semana</button><button aria-pressed="${V==='mes'}" onclick="SX.agV('mes')">Mes</button></div>
+    <div class="sx-agnav"><button class="sx-btn sm" onclick="SX.agMov(-1)" aria-label="Anterior">‹</button><b>${titulo}</b><button class="sx-btn sm" onclick="SX.agMov(1)" aria-label="Siguiente">›</button>${F!==h&&!(h>=r0&&h<=r1)?'<button class="sx-btn sm" onclick="SX.agHoy()">Hoy</button>':''}</div>
+    <div class="sx-sp"></div><a class="sx-wabtn sx-wabig" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waPerTxt())}">${WA_IC} Mandar ${V==='mes'?'el mes':'la semana'}</a><button class="sx-btn p sm" onclick="SX.agEdit()">+ Nuevo</button></div>
+   <div class="sx-agley">${['Reunión','Viaje','Partido','Concentración','Otro'].map(t=>`<span style="--ev:${agCol[t][1]}"><i></i>${t}</span>`).join('')}<span class="sx-agcnt">${en.length?en.length+' en '+(V==='mes'?'el mes':'la semana'):'Nada agendado'}</span></div>
+   ${cuerpo}</div>`;
 }
-function agEdit(id){
-  const a=id?S.ag.find(x=>x.id===id):{fecha:hoy(),hora:'20:30',tipo:'Reunión',rama:esHC()?null:R().rama||S.r,categoria:esHC()?null:R().categoria||S.c};
+function agEdit(id,fd){
+  const a=id?S.ag.find(x=>x.id===id):{fecha:fd||hoy(),hora:'20:30',tipo:'Reunión',rama:esHC()?null:R().rama||S.r,categoria:esHC()?null:R().categoria||S.c};
   if(!a) return;
   const ops=[...(esHC()?[['','Todo el cuerpo técnico']]:[]),...ramasVisibles().flatMap(([r])=>catsVisibles(r).map(c=>[r+'|'+c,ramaN(r)+' '+c]))];
   const cur=a.categoria?a.rama+'|'+a.categoria:'';
@@ -725,7 +756,7 @@ window.SX={go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
   perfil,asis,mk,crear,crearGo,suspender,suspGo,reactivar,
   ct(id,v){ const M=S.cortes[S.r+S.c]=S.cortes[S.r+S.c]||{}; if(v) M[id]=1; else delete M[id]; draw(); },
-  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,stEdit,stGo,stDel,stAlta,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
+  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,agV(v){ S.agV=v; draw(); },agMov(n){ const f=U.fromIso(S.agF||hoy()); S.agF=U.iso(S.agV==='mes'?new Date(f.getFullYear(),f.getMonth()+n,1):U.addDays(f,7*n)); S.agD=null; draw(); },agHoy(){ S.agF=hoy(); S.agD=null; draw(); },agDia(k){ S.agD=k; draw(); },stEdit,stGo,stDel,stAlta,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
   ctGo,volver,novoy,voy,alta,altaGo,subir,subirGo,ev,estado,doc,obs,esq:esqSet,pos,baja,tests,testsGo,lesion,lesionGo,alta_med:altaMed,reiniciar,reiniciarGo};
 
 /* ---------- registro ---------- */
