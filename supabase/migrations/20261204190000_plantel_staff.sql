@@ -63,6 +63,7 @@ create or replace function privado.sel_staff_guardia() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   new.editado := now();
+  if auth.uid() is null then return new; end if;   -- cargas internas (demo, SQL)
   if tg_op = 'UPDATE' then
     new.asociacion_id := old.asociacion_id;
     if not privado.sel_edita_grupos(old.grupos) then
