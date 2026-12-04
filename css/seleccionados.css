@@ -120,7 +120,7 @@
 .sx-lock{background:var(--bg);border-radius:14px;padding:10px 13px;color:var(--muted);font-size:13.5px;margin:6px 0}
 .sx-opts{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px}
 .sx-opts label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line-2);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:600;cursor:pointer;background:#fff}
-.sx-opts input{accent-color:var(--n2)}
+.sx-opts input,.f .sx-opts input{accent-color:var(--n2);width:18px;height:18px;flex:none;margin:0;padding:0;border:0}
 .sx-opts label:has(input:checked){border-color:var(--n2);background:var(--sx-t);color:var(--n2)}
 
 /* hero en colores de la asociación, subpestañas que scrollean en el celular */
@@ -158,3 +158,11 @@
 .sx-secrow label{display:flex;justify-content:center}.sx-secrow input{width:20px;height:20px;accent-color:var(--n2)}
 @media (max-width:640px){.sx-secrow{grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,.7fr));font-size:13.5px;padding:9px 8px}.sx-secrow.h{font-size:11px}
   .sx-acc{flex-direction:row;align-items:center;width:100%;justify-content:space-between;padding-left:56px}}
+
+/* selects iguales en todos los navegadores (Safari los mostraba nativos) */
+.sx-wide .f select,#sheet .f select{-webkit-appearance:none;appearance:none;height:46px;padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2355627E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
+#sheet .f input[type=date],#sheet .f input[type=time]{-webkit-appearance:none;appearance:none;min-height:46px}
+.sx-wabtn{display:inline-flex;align-items:center;gap:5px;border:0;background:#e3f4ea;color:#1f7a45;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;text-decoration:none}
+.sx-wabtn:hover{background:#cfeedd}
+.sx-agr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#sheet a.btn{text-decoration:none;display:inline-flex;align-items:center}

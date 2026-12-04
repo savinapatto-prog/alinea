@@ -470,12 +470,15 @@ function agendaItems(){
     return {conc:1,fecha:e.fecha,hora:e.hora,tipo:'Concentración',titulo:'Concentración',lugar:e.lugar,quien:cats.length>2?'Varios seleccionados':cats.map(x=>grupoTxt(x.rama,x.categoria)).join(' y ')}; }).filter(Boolean);
   return S.ag.map(a=>Object.assign({quien:grupoTxt(a.rama,a.categoria)},a)).concat(conc).sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
 }
+const diaLargo=f=>{ const d=U.fromIso(f); return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); };
+function waTxt(a){ return [`*${a.titulo}*${a.tipo!=='Otro'&&a.tipo!==a.titulo?' ('+a.tipo.toLowerCase()+')':''}`,`📅 ${diaLargo(a.fecha)}${a.hora?' · '+hm(a.hora)+' hs':''}`,a.lugar?`📍 ${a.lugar}`:'',`👥 ${a.quien||grupoTxt(a.rama,a.categoria)}`,a.notas?`📝 ${a.notas}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n'); }
+const waAg=a=>'https://wa.me/?text='+encodeURIComponent(waTxt(a));
 function agenda(tabs){
   const h=hoy(), all=agendaItems(), prox=all.filter(a=>a.fecha>=h), pas=all.filter(a=>a.fecha<h).reverse().slice(0,8);
   const row=a=>{ const x=fx(a.fecha), c=agCol[a.tipo]||agCol.Otro;
     return `<div class="sx-row ${a.conc?'':'sx-click'}" ${a.conc?'':`onclick="SX.agEdit('${a.id}')"`}><div class="sx-dt"><small>${x.w}</small><b>${x.d}</b><small>${x.m}</small></div>
     <div class="t"><b>${esc(a.titulo)}</b><div>${a.hora?hm(a.hora)+' hs · ':''}${a.lugar?esc(a.lugar)+' · ':''}${esc(a.quien)}</div>${a.notas?`<div>${esc(a.notas)}</div>`:''}</div>
-    <span class="sx-pill" style="background:${c[0]};color:${c[1]}">${a.tipo}</span></div>`; };
+    <div class="sx-agr"><span class="sx-pill" style="background:${c[0]};color:${c[1]}">${a.tipo}</span><a class="sx-wabtn" target="_blank" rel="noopener" href="${waAg(a)}" onclick="event.stopPropagation()">WhatsApp</a></div></div>`; };
   return `<div class="sx-top"><div><h2>Agenda del cuerpo técnico</h2><p>Reuniones, viajes y partidos${esHC()?'':' de tu seleccionado'} · las concentraciones salen de Entrenamientos</p></div><div class="sx-sp"></div>${tabs}</div>
   <div class="sx-grid"><div><div class="sx-card"><div class="sx-h" style="margin-top:0"><h3 style="margin:0">Próximo</h3><button class="sx-btn p sm" onclick="SX.agEdit()">+ Nuevo</button></div>
   ${prox.map(row).join('')||'<div class="sx-empty">No hay nada agendado</div>'}</div></div>
@@ -503,7 +506,10 @@ async function agGo(b){
   b.disabled=true;
   try{ const q=id?Net.sb.from('sel_agenda').update(row).eq('id',id):Net.sb.from('sel_agenda').insert(Object.assign({asociacion_id:App.asoc.id,creado_por:App.perfil&&App.perfil.email},row));
     const {data,error}=await q.select(); if(error) throw error; if(!data.length) throw new Error('permission');
-    S.ag=S.ag.filter(x=>x.id!==data[0].id).concat(data); App_close(); draw(); toast(id?'Guardado':'Agregado a la agenda'); }
+    S.ag=S.ag.filter(x=>x.id!==data[0].id).concat(data); draw(); const it=data[0];
+    S.sheet={t:'agok'};
+    openS(`<h2>${id?'Guardado':'Agregado a la agenda'}</h2><p class="sub3">¿Lo mandás por WhatsApp?</p><pre class="sx-wa">${esc(waTxt(it))}</pre>
+    <div class="actions"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" style="background:#1f9d55" target="_blank" rel="noopener" href="${waAg(it)}" onclick="App_close()">Enviar por WhatsApp</a></div>`); }
   catch(e){ b.disabled=false; fail(e); }
 }
 async function agDel(id){ const a=S.ag.find(x=>x.id===id); if(!a||!confirmar('¿Borrar "'+a.titulo+'"?')) return;
