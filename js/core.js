@@ -335,6 +335,8 @@ const App = {
       if(!session){ this.showLogin(); return; }
       const [{data:perfil},{data:areas}]=await Promise.all([Net.sb.from('perfiles').select('*').eq('id',session.user.id).single(),Net.sb.from('areas').select('*')]);
       const {data:asoc}=await Net.sb.from('asociaciones').select('*').eq('id',perfil&&perfil.asociacion_id||'').maybeSingle();
+      // link de otra asociación (…/?salta con una sesión de Mendoza): se cierra la sesión y se muestra el ingreso de ese link
+      const mkL=marcaLogin(); if(mkL&&asoc&&mkL.id!==asoc.id){ await Net.sb.auth.signOut(); this.showLogin(); return; }
       if(asoc) ASOC=asoc;
       if(areas&&areas.length){ const prev=CONFIG.AREAS; CONFIG.AREAS={};
         areas.forEach(a=>{ CONFIG.AREAS[a.id]={nombre:a.nombre,corto:a.corto,cls:prev[a.id]?prev[a.id].cls:a.id,color:prev[a.id]?prev[a.id].color:a.color,tel:a.telefono||''}; }); }
