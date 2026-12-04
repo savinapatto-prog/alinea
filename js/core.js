@@ -102,9 +102,14 @@ const ALINEA = { nombre:'Alinea', producto:'Asociaciones', logo:'img/alinea.svg'
    Solo cambia cómo se ve la pantalla de ingreso; adentro manda la asociación del usuario. */
 const LOGIN_MARCAS = {
   salta: { id:'salta', nombre:'Asociación Salteña de Hockey', sigla:'A.S.H.', ciudad:'Salta', escudo_url:'img/asociaciones/salta.png',
-    color_1:'#5c1209', color_2:'#801a0e', color_3:'#a8402c', color_4:'#d9826e' },
-  mendoza: ASOC_DEMO, amhsc: ASOC_DEMO
+    color_1:'#5c1209', color_2:'#801a0e', color_3:'#a8402c', color_4:'#d9826e',
+    usuarios:{ admin:'alejandro.salta', headcoach:'headcoach.salta', entrenador:'entrenador.mayores.salta', pf:'pf.sub19.salta', jugadora:'jugadora.sub16.salta' } },
+  mendoza: Object.assign({}, ASOC_DEMO, { usuarios:{ headcoach:'headcoach.mendoza', entrenador:'entrenador.mayor.mendoza', pf:'pf.sub18.mendoza', jugadora:'jugadora.sub16.mendoza' } })
 };
+LOGIN_MARCAS.amhsc = LOGIN_MARCAS.mendoza;
+// usuario corto de la demo ("headcoach") -> su mail; si ya es un mail, queda igual
+const mailLogin = (txt, mk) => { const t=String(txt||'').trim().toLowerCase().replace(/\s+/g,'');
+  if(!mk||!t||t.includes('@')) return t; const u=(mk.usuarios||{})[t]; return (u||t)+(u?'':'.'+mk.id)+'@demo-alinea.com'; };
 const marcaLogin = () => {
   const q=new URLSearchParams(location.search), k=(q.get('a')||[...q.keys()].find(x=>LOGIN_MARCAS[x.toLowerCase()])||'').toLowerCase();
   return LOGIN_MARCAS[k]||null;
@@ -286,7 +291,7 @@ const App = {
       <img class="lx-crest" src="${U.esc(mk.escudo_url)}" alt="Escudo ${U.esc(mk.sigla)}">
       <div class="lx-kick">${U.esc(mk.nombre)}</div><h2>Seleccionados</h2><p class="lx-sub">Ingresá con tu cuenta</p>
       ${msg?`<div class="warnbox on">${U.esc(msg)}</div>`:''}
-      <div class="f"><label for="lMail">Email</label><input id="lMail" type="email" autocomplete="username" required></div>
+      <div class="f"><label for="lMail">Usuario</label><input id="lMail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ej.: headcoach" required></div>
       <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password"></div>
       <div class="err" id="lErr"></div>
       <button class="lx-btn" type="submit">Ingresar</button>
@@ -302,15 +307,15 @@ const App = {
     </form>`;
     const err=t=>{ const e=U.$('#lErr'); e.textContent=t; e.classList.toggle('on',!!t); };
     U.$('#loginF').onsubmit=async e=>{ e.preventDefault(); err('');
-      const {error}=await Net.sb.auth.signInWithPassword({email:U.$('#lMail').value.trim(),password:U.$('#lPass').value});
+      const {error}=await Net.sb.auth.signInWithPassword({email:mailLogin(U.$('#lMail').value,mk),password:U.$('#lPass').value});
       if(error){ err('Mail o contraseña incorrectos.'); return; }
       try{ if(window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({id:U.$('#lMail').value.trim(),password:U.$('#lPass').value})); }catch(e){}
       location.reload(); };
     if(U.$('#lFace')) U.$('#lFace').onclick=async()=>{ err('');
       try{ if(window.PasswordCredential&&navigator.credentials){ const c=await navigator.credentials.get({password:true,mediation:'required'});
           if(c&&c.password){ U.$('#lMail').value=c.id; U.$('#lPass').value=c.password; U.$('#loginF').requestSubmit(); return; } } }catch(e){}
-      U.$('#lMail').focus(); err('Tocá el campo Email y elegí tu usuario guardado: el teléfono te lo completa con Face ID o huella.'); };
-    U.$('#lLink').onclick=async()=>{ const email=U.$('#lMail').value.trim(); if(!email) return err('Escribí tu mail primero.');
+      U.$('#lMail').focus(); err('Tocá el campo Usuario y elegí tu usuario guardado: el teléfono te lo completa con Face ID o huella.'); };
+    U.$('#lLink').onclick=async()=>{ const email=mailLogin(U.$('#lMail').value,mk); if(!email) return err('Escribí tu usuario primero.');
       const {error}=await Net.sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
       err(error?'No pude enviar el link: '+error.message:''); if(!error) this.toast('Te mandamos un link a '+email); };
   },
