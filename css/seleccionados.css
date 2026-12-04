@@ -166,3 +166,23 @@
 .sx-wabtn:hover{background:#cfeedd}
 .sx-agr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #sheet a.btn{text-decoration:none;display:inline-flex;align-items:center}
+
+/* plantel del cuerpo técnico */
+.sx-stbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.sx-stlist{display:flex;flex-direction:column;gap:10px}
+.sx-stf{display:flex;gap:14px;align-items:center;background:#fff;border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:14px 16px}
+.sx-stf .t{flex:1;min-width:0}.sx-stf .t b{font-size:16.5px}.sx-stf .t>div{color:var(--muted);font-size:13.5px;margin-top:1px}
+.sx-falta{color:#b25a00!important;font-weight:600}
+.sx-cert{margin-top:6px;font-size:11.5px}
+.sx-stb{display:flex;gap:8px;flex:none}
+.sx-callbtn{display:inline-flex;align-items:center;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;background:#f0eeee;color:var(--text);text-decoration:none}
+.sx-ini{width:48px;height:48px;border-radius:14px;background:var(--n2);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.sx-foto{width:48px;height:48px;border-radius:14px;object-fit:cover;flex:none}
+.sx-ini.big,.sx-foto.big{width:84px;height:84px;border-radius:18px;font-size:26px}
+.sx-fic{margin-bottom:12px}.sx-fichead{display:flex;gap:14px;align-items:center;margin-bottom:12px}.sx-fn{font-size:18px}
+.sx-fotobtn{cursor:pointer;display:block}
+.sx-req{color:var(--rd);font-style:normal}
+.sx-upl{display:flex!important;justify-content:center;cursor:pointer;width:100%;height:46px;align-items:center}
+.sx-lnk{border:0;background:none;color:var(--n2);font-weight:600;padding:6px 0 0;cursor:pointer;text-decoration:underline}
+#sheet .sx-card{box-shadow:0 0 0 1px var(--line)}
+@media (max-width:640px){.sx-stf{flex-wrap:wrap;padding:12px}.sx-stb{width:100%;padding-left:62px}.sx-stbar .sx-chips{width:100%}}
