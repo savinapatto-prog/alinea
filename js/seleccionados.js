@@ -475,7 +475,6 @@ function certEstado(x){
   if(!x.cert_fecha) return ['Sin certificado','wa'];
   const d=diasEntre(x.cert_fecha,hoy());
   if(d>365) return ['Vencido','rd'];
-  if(!x.cert_archivo) return ['Falta el archivo','wa'];
   return ['Vigente hasta '+fCorta(U.iso(U.addDays(U.fromIso(x.cert_fecha),365))),'ok'];
 }
 const certPend=x=>certEstado(x)[1]!=='ok';
