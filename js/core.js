@@ -229,11 +229,14 @@ const App = {
       crest.src=ALINEA.logo; crest.alt='Alinea'; crest.classList.add('is-alinea');
       kick.textContent='ALINEA · '+ALINEA.producto.toUpperCase();
       [['--n1','#12263F'],['--n2','#1C3A5E'],['--n3','#2F5A86'],['--n4','#9BE23A']].forEach(([k,v])=>r.setProperty(k,v));
+      document.documentElement.classList.remove('pre');
       return;
     }
     crest.src=ASOC.escudo_url||ALINEA.logo; crest.alt='Escudo '+ASOC.sigla+' '+(ASOC.ciudad||''); crest.classList.remove('is-alinea');
     kick.textContent=[ASOC.sigla,(ASOC.ciudad||'').toUpperCase()].filter(Boolean).join(' · ');
     r.setProperty('--n1',ASOC.color_1); r.setProperty('--n2',ASOC.color_2); r.setProperty('--n3',ASOC.color_3); r.setProperty('--n4',ASOC.color_4);
+    try{ U.store.set('alinea-marca',[ASOC.color_1,ASOC.color_2,ASOC.color_3,ASOC.color_4]); }catch(e){}
+    document.documentElement.classList.remove('pre');
   },
   setHero(title, sub){ U.$('#heroT').textContent=title; U.$('#heroS').textContent=sub||''; },
   setSubtabs(items, active, onPick){
@@ -343,7 +346,7 @@ const App = {
       if(!perfil||(!perfil.area&&!soloSel)||!asoc){ await Net.sb.auth.signOut(); this.showLogin('Tu usuario todavía no tiene un área asignada. Pedile al administrador que la configure.'); return; }
       this.perfil=perfil; this.soloSel=soloSel; this.user=soloSel?null:perfil.es_admin?U.store.get('amhsc-user',perfil.area):perfil.area; if(!CONFIG.AREAS[this.user]) this.user=perfil.area;
     }
-    document.body.classList.remove('login-full'); this.brand();
+    document.body.classList.remove('login-full'); document.documentElement.classList.remove('lf'); this.brand();
     // módulos según la asociación: los que no contrató se ven como "Pronto" (si tienen vista previa) o no se ven
     const mods=(ASOC.modulos||['estadios']).filter(m=>!(this.soloSel&&m==='estadios'));
     this.modules=this.modules.map(m=>mods.includes(m.id)?m:(m.pronto?App.placeholder(m.id,m.pronto.nombre,m.pronto.sub,m.pronto.items):null)).filter(Boolean);

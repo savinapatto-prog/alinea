@@ -8,8 +8,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=202612045">
+<link rel="stylesheet" href="css/app.css?v=202612047">
 <link rel="stylesheet" href="css/seleccionados.css?v=202612042">
+<script>
+/* colores de la asociación desde el primer instante (sin destello azul de Alinea) */
+(function(){var M={salta:['#5c1209','#801a0e','#a8402c','#d9826e'],mendoza:['#122C6B','#1F55B3','#3E8EE0','#6FC3F5']};M.amhsc=M.mendoza;
+var de=document.documentElement,k=null;location.search.slice(1).split('&').forEach(function(p){var x=decodeURIComponent(p.split('=')[0]).toLowerCase();if(M[x])k=x;if(x==='a'&&M[(p.split('=')[1]||'').toLowerCase()])k=p.split('=')[1].toLowerCase();});
+var c=k?M[k]:null;if(!c){try{c=JSON.parse(localStorage.getItem('alinea-marca')||'null')}catch(e){}}
+if(c){['--n1','--n2','--n3','--n4'].forEach(function(v,i){de.style.setProperty(v,c[i])});}
+if(k)de.classList.add('lf');de.classList.add('pre');})();
+</script>
 </head>
 <body>
 <header class="hero">
@@ -34,7 +42,7 @@
 
 <script src="js/config.js?v=20261202175535"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/core.js?v=202612046"></script>
+<script src="js/core.js?v=202612047"></script>
 <script src="js/xlsx-lite.js?v=20261202175535"></script>
 <script src="js/dias.js?v=20261202175535"></script>
 <script src="js/cambios.js?v=20261202175535"></script>

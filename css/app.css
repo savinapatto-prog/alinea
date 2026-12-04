@@ -468,11 +468,11 @@ aside{display:flex;flex-direction:column;gap:16px;align-self:start}
 
 
 /* ===== ingreso de Seleccionados con la marca de la asociación (…/?salta, …/?mendoza) ===== */
-body.login-full{min-height:100vh;min-height:100dvh;background:linear-gradient(160deg,var(--n1) 0%,var(--n2) 55%,var(--n3) 100%);position:relative}
-body.login-full::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;
+body.login-full,html.lf body{min-height:100vh;min-height:100dvh;background:linear-gradient(160deg,var(--n1) 0%,var(--n2) 55%,var(--n3) 100%);position:relative}
+body.login-full::before,html.lf body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;
   background:repeating-linear-gradient(-66deg,transparent 0 150px,rgba(255,255,255,.9) 150px 151px,transparent 151px 300px)}
-body.login-full .hero,body.login-full .brandfoot{display:none}
-body.login-full #app{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:70px 16px 40px;position:relative}
+body.login-full .hero,body.login-full .brandfoot,html.lf .hero,html.lf .brandfoot{display:none}
+body.login-full #app,html.lf #app{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:70px 16px 40px;position:relative}
 .lx{position:relative;width:100%;max-width:420px;background:#fff;border-radius:24px;box-shadow:0 30px 70px rgba(0,0,0,.35);padding:70px 32px 24px;text-align:center}
 .lx-crest{position:absolute;left:50%;top:-56px;transform:translateX(-50%);height:112px;width:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}
 .lx-kick{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted,#6b6b6b);font-weight:600}
@@ -489,3 +489,6 @@ body.login-full #app{min-height:100vh;min-height:100dvh;display:flex;align-items
 .lx-foot{margin:16px 0 0;font-size:13px;color:var(--muted,#6b6b6b)}
 .lx-foot button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 @media (max-width:480px){.lx{padding:64px 20px 22px}.lx h2{font-size:28px}}
+
+html.pre .hero .crest-big,html.pre .hero .kick,html.pre .hero .hright{visibility:hidden}
+html.lf #app>.empty{color:rgba(255,255,255,.75)}
