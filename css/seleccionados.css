@@ -2,7 +2,8 @@
    Módulo SELECCIONADOS · usa los colores de la asociación (--n1…--n4)
    Todas las clases propias empiezan con sx- para no chocar con Estadios.
    ===================================================================== */
-.sx{--sx-t:color-mix(in srgb,var(--n2) 9%,#fff);--sx-t2:color-mix(in srgb,var(--n2) 16%,#fff);--ok:#2f7a45;--okl:#e3f2e7;--wa2:#b26a00;--wal:#fdf2dc;--rd:#b3261e;--rdl:#fdeaea;padding-bottom:40px}
+:root{--sx-t:color-mix(in srgb,var(--n2) 9%,#fff);--sx-t2:color-mix(in srgb,var(--n2) 16%,#fff);--ok:#2f7a45;--okl:#e3f2e7;--wa2:#b26a00;--wal:#fdf2dc;--rd:#b3261e;--rdl:#fdeaea}
+.sx{padding-bottom:40px}
 .sx h2,.sx h3{color:var(--text)}
 .sx-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 18px}
 .sx-top h2{margin:0;font-size:26px;letter-spacing:-.01em}
@@ -141,4 +142,6 @@
   .sx-ev{grid-template-columns:86px minmax(0,1fr) 42px}
   .sx-tbl td,.sx-tbl th{padding:9px 6px}
   .sx-tg{padding:6px 9px;font-size:13px}
+  .sx-row{flex-wrap:wrap}.sx-row .t{flex:1 1 150px}
 }
+.hero .modnav:empty{display:none}

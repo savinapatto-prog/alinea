@@ -33,6 +33,7 @@ const hm=t=>String(t||'').slice(0,5);
 const toast=m=>App.toast(m);
 const fail=e=>{ const m=(e&&e.message)||String(e); toast(/row-level|permission|permiso/i.test(m)?'No tenés permiso para cambiar esto.':/preparador/i.test(m)?m:/fetch|network/i.test(m)?'Sin conexión. Probá de nuevo.':m); };
 
+const openS=(html,wide)=>{ App.openSheet(html); U.$('#sheet').classList.toggle('sx-wide',!!wide); };
 /* ---------- rol y permisos (espejo de lo que controla la base) ---------- */
 const R=()=>S.rol||{};
 const esStaff=()=>['admin','hc','entrenador','pf'].includes(R().rol);
@@ -198,7 +199,7 @@ function perfilHTML(j){
   ${st?`<div class="sx-h">Observaciones del cuerpo técnico</div>${ed?`<textarea class="sx-obs" onchange="SX.obs('${j.id}',this.value)">${esc(j.obs)}</textarea>`:`<div class="sx-ro">${esc(j.obs)||'—'}</div>`}`:''}
   ${ed&&j.estado!=='Cortado'?`<div class="actions" style="margin-top:18px;justify-content:space-between"><button class="btn danger" onclick="SX.baja('${j.id}')">Borrar del sistema</button><button class="btn" onclick="App_close()">Cerrar</button></div>`:`<div class="actions" style="margin-top:18px"><button class="btn" onclick="App_close()">Cerrar</button></div>`}`;
 }
-function perfil(id){ const j=S.jug.find(x=>x.id===id); if(!j) return; S.sheet={t:'perfil',id}; App.openSheet(perfilHTML(j)); U.$('#sheet').classList.add('sx-wide'); }
+function perfil(id){ const j=S.jug.find(x=>x.id===id); if(!j) return; S.sheet={t:'perfil',id}; openS(perfilHTML(j),1);  }
 function refreshSheet(){
   if(!U.$('#scrim').classList.contains('open')||!S.sheet) return;
   const sc=U.$('#sheet').scrollTop;
@@ -240,10 +241,10 @@ function asisBody(eid){
 function asis(eid){
   const e=S.ent.find(x=>x.id===eid); if(!e) return; const x=fx(e.fecha);
   S.sheet={t:'asis',id:eid};
-  App.openSheet(`<div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h2>${e.tipo} · ${x.w} ${x.d} ${x.m}</h2><p class="sub3">${ramaN(e.rama)} ${e.categoria} · ${hm(e.hora)} hs · ${esc(e.lugar)}</p></div></div>
+  openS(`<div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h2>${e.tipo} · ${x.w} ${x.d} ${x.m}</h2><p class="sub3">${ramaN(e.rama)} ${e.categoria} · ${hm(e.hora)} hs · ${esc(e.lugar)}</p></div></div>
   ${e.suspendido?`<div class="sx-lock">Suspendido${e.motivo?' por '+esc(e.motivo).toLowerCase():''}. <button class="sx-btn sm" onclick="SX.reactivar('${e.id}')">Reactivar</button></div>`:`<div id="sxAsb">${asisBody(eid)}</div>`}
-  <div class="actions" style="margin-top:16px;justify-content:space-between">${!e.suspendido&&e.fecha>=hoy()?`<button class="btn danger" onclick="SX.suspender('${e.id}')">Suspender</button>`:'<span></span>'}<button class="btn primary" onclick="App_close();SX.draw()">Listo</button></div>`);
-  U.$('#sheet').classList.add('sx-wide');
+  <div class="actions" style="margin-top:16px;justify-content:space-between">${!e.suspendido&&e.fecha>=hoy()?`<button class="btn danger" onclick="SX.suspender('${e.id}')">Suspender</button>`:'<span></span>'}<button class="btn primary" onclick="App_close();SX.draw()">Listo</button></div>`,1);
+  
 }
 async function mk(eid,jid,v){
   const k=eid+'|'+jid, prev=S.asi.get(k);
@@ -256,7 +257,7 @@ async function mk(eid,jid,v){
 function crear(){
   const cs=catsVisibles(S.r), d0=hoy();
   S.sheet={t:'crear'};
-  App.openSheet(`<h2>Crear entrenamiento</h2><p class="sub3">${ramaN(S.r)} · se avisa a los entrenadores por WhatsApp</p>
+  openS(`<h2>Crear entrenamiento</h2><p class="sub3">${ramaN(S.r)} · después avisá a los entrenadores por WhatsApp</p>
   <div class="f"><span class="lbl">Seleccionados</span><div class="sx-opts">${cs.map(c=>`<label><input type="checkbox" data-c="${c}" ${c===S.c?'checked':''}> ${c}</label>`).join('')}</div></div>
   <div class="f"><span class="lbl">Tipo</span><div class="sx-opts"><label><input type="radio" name="sxt" value="Entrenamiento" checked> Entrenamiento</label><label><input type="radio" name="sxt" value="Concentración"> Concentración</label></div></div>
   <div class="f"><span class="lbl">Días</span><div class="sx-opts">${['lun','mar','mié','jue','vie','sáb','dom'].map((d,i)=>`<label><input type="checkbox" data-d="${(i+1)%7}" ${i===5?'checked':''}> ${d}</label>`).join('')}</div></div>
@@ -282,7 +283,7 @@ function suspender(eid){
   if(!fs.length) return toast('No hay entrenamientos próximos para suspender.');
   const sel=eid||fs[0].id;
   S.sheet={t:'susp'};
-  App.openSheet(`<h2>Suspender</h2><p class="sub3">${ramaN(S.r)} ${S.c}</p>
+  openS(`<h2>Suspender</h2><p class="sub3">${ramaN(S.r)} ${S.c}</p>
   <div class="f"><label for="sxSd">Día</label><select id="sxSd">${fs.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${U.cap(U.fmtDia(e.fecha))} · ${hm(e.hora)} hs · ${e.tipo}</option>`).join('')}</select></div>
   <div class="f"><span class="lbl">Motivo</span><div class="sx-opts">${MOTIVOS.map((m,i)=>`<label><input type="radio" name="sxmo" value="${m}" ${i===0?'checked':''}> ${m}</label>`).join('')}</div></div>
   <div class="sx-wa" id="sxWa"></div>
@@ -352,7 +353,7 @@ async function voy(eid){ const j=yo(); try{ const {error}=await Net.sb.from('sel
 /* ---------- altas ---------- */
 function alta(){
   S.sheet={t:'alta'};
-  App.openSheet(`<h2>Agregar ${jw(S.r)}</h2><p class="sub3">${ramaN(S.r)} ${S.c} · solo datos de ejemplo en esta demo</p>
+  openS(`<h2>Agregar ${jw(S.r)}</h2><p class="sub3">${ramaN(S.r)} ${S.c} · solo datos de ejemplo en esta demo</p>
   <div class="f"><label for="sxN">Nombre y apellido</label><input id="sxN" autocomplete="off"></div>
   <div class="pair"><div class="f"><label for="sxC">Club</label><input id="sxC" autocomplete="off"></div><div class="f"><label for="sxP">Puesto</label><select id="sxP">${PUESTO[S.r].map((p,i)=>`<option value="${i}" ${i===1?'selected':''}>${p}</option>`).join('')}</select></div></div>
   <div class="f"><label for="sxE">Estado</label><select id="sxE">${ESTADOS.map(e=>`<option>${e}</option>`).join('')}</select></div>
@@ -368,7 +369,7 @@ const base=()=>({asociacion_id:App.asoc.id,rama:S.r,categoria:S.c,orden:9999,eva
 function altaGo(b){ const n=U.$('#sxN').value.trim(); if(!n) return toast('Escribí el nombre.'); insertar([Object.assign(base(),{nombre:n,club:U.$('#sxC').value.trim(),puesto:+U.$('#sxP').value,estado:U.$('#sxE').value})],b); }
 function subir(){
   S.sheet={t:'subir'};
-  App.openSheet(`<h2>Subir listado</h2><p class="sub3">${ramaN(S.r)} ${S.c} · copiá las columnas desde Excel y pegalas acá</p>
+  openS(`<h2>Subir listado</h2><p class="sub3">${ramaN(S.r)} ${S.c} · copiá las columnas desde Excel y pegalas acá</p>
   <div class="f"><label for="sxLst">Una persona por renglón: <b>Nombre y apellido</b> · <b>Club</b> (separados por tabulación, punto y coma o coma)</label><textarea id="sxLst" rows="8" placeholder="Ana Pérez&#9;Club Ejemplo"></textarea></div>
   <div class="actions"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" onclick="SX.subirGo(this)">Agregar a Seguimiento</button></div>`);
 }
@@ -392,7 +393,7 @@ let _conf=null; function confirmar(m){ if(_conf===m){ _conf=null; return true; }
 function tests(id){
   const j=J(id), T=(j.tests&&j.tests.length?j.tests:[{n:'Yo-Yo test (nivel)',u:'nivel',mejor:1},{n:'Sprint 30 m',u:'s',mejor:-1},{n:'Salto CMJ',u:'cm',mejor:1},{n:'Agilidad 5-10-5',u:'s',mejor:-1}]);
   S.sheet={t:'tests',id};
-  App.openSheet(`<h2>Cargar test físico</h2><p class="sub3">${esc(j.nombre)} · el valor actual pasa a "antes"</p>
+  openS(`<h2>Cargar test físico</h2><p class="sub3">${esc(j.nombre)} · el valor actual pasa a "antes"</p>
   ${T.map((t,i)=>`<div class="prow"><label for="sxT${i}">${esc(t.n)}</label><input id="sxT${i}" type="number" step="0.01" inputmode="decimal" value="${t.v??''}" placeholder="${t.u==='nivel'?'nivel':t.u}"></div>`).join('')}
   <div class="actions" style="margin-top:14px"><button class="btn" onclick="SX.perfil('${id}')">Volver</button><button class="btn primary" onclick="SX.testsGo('${id}',this)">Guardar</button></div>`);
   S._T=T;
@@ -404,7 +405,7 @@ async function testsGo(id,b){
 function lesion(id){
   const j=J(id), L=j.lesion||{}, d=L.vuelve?Math.max(0,diasEntre(hoy(),L.vuelve)):7;
   S.sheet={t:'lesion',id};
-  App.openSheet(`<h2>${j.lesion?'Actualizar lesión':'Cargar lesión'}</h2><p class="sub3">${esc(j.nombre)}</p>
+  openS(`<h2>${j.lesion?'Actualizar lesión':'Cargar lesión'}</h2><p class="sub3">${esc(j.nombre)}</p>
   <div class="f"><label for="sxLt">Lesión</label><input id="sxLt" value="${esc(L.tipo||'')}" placeholder="Ej. esguince de tobillo"></div>
   <div class="pair"><div class="f"><label for="sxLe">Estado</label><select id="sxLe">${['En diagnóstico','En kinesiología','En recuperación','Vuelta progresiva'].map(x=>`<option ${L.estado===x?'selected':''}>${x}</option>`).join('')}</select></div>
   <div class="f"><label for="sxLv">Vuelve en (días)</label><input id="sxLv" type="number" min="0" value="${d}"></div></div>
@@ -419,7 +420,7 @@ async function altaMed(id){ const j=J(id); if(await upd(j,{lesion:null},'Alta m�
 
 /* ---------- reiniciar demo (solo admin) ---------- */
 function reiniciar(){
-  App.openSheet(`<h2>Reiniciar demo</h2><p class="sub3">Borra todo lo que se cargó en Seleccionados de ${esc(App.asoc.nombre)} y vuelve a poner los datos de ejemplo. No se puede deshacer.</p>
+  openS(`<h2>Reiniciar demo</h2><p class="sub3">Borra todo lo que se cargó en Seleccionados de ${esc(App.asoc.nombre)} y vuelve a poner los datos de ejemplo. No se puede deshacer.</p>
   <div class="actions"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" style="background:#b3261e" onclick="SX.reiniciarGo(this)">Reiniciar</button></div>`);
 }
 async function reiniciarGo(b){

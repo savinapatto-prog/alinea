@@ -228,13 +228,13 @@ const App = {
   },
   renderShell(){
     U.$('.hright').style.visibility=this.perfil===false?'hidden':'';
-    U.$('#modnav').innerHTML=this.perfil===false?'':this.modules.map(m=>`<a href="#${m.id}" ${this.current&&this.current.id===m.id?'aria-current="page"':''}>${U.esc(m.nombre)}${m.listo?'':' <small>Pronto</small>'}</a>`).join('');
+    U.$('#modnav').innerHTML=this.perfil===false||this.modules.length<2?'':this.modules.map(m=>`<a href="#${m.id}" ${this.current&&this.current.id===m.id?'aria-current="page"':''}>${U.esc(m.nombre)}${m.listo?'':' <small>Pronto</small>'}</a>`).join('');
     const a=CONFIG.AREAS[this.user]||{corto:'Sin área',color:'#8893AA',nombre:'Sin área asignada'};
     U.$('#whoDot').style.background=a.color; U.$('#whoDot').textContent=(this.perfil&&this.perfil.nombre||a.corto)[0].toUpperCase();
     U.$('#whoName').textContent=Net.online&&this.perfil?this.perfil.nombre:a.corto; U.$('#whoBtn').title=a.nombre;
     const m=U.$('#whoMenu');
-    const puedeElegir=!Net.online||(this.perfil&&this.perfil.es_admin);
-    if(Net.online) m.innerHTML=this.perfil?`<small>${U.esc(this.perfil.email||'')}<br>${this.perfil.es_admin?'Administrador · cargando como '+U.esc(a.corto):U.esc(a.nombre)}</small>`:'';
+    const puedeElegir=this.conEstadios!==false&&(!Net.online||(this.perfil&&this.perfil.es_admin));
+    if(Net.online) m.innerHTML=this.perfil?`<small>${U.esc(this.perfil.email||'')}<br>${this.conEstadios===false?U.esc(ASOC.nombre):this.perfil.es_admin?'Administrador · cargando como '+U.esc(a.corto):U.esc(a.nombre)}</small>`:'';
     if(puedeElegir){
       if(!Net.online) m.innerHTML='<small>Modo demostración: elegí con qué área probar</small>';
       Object.entries(CONFIG.AREAS).forEach(([k,v])=>{
@@ -307,6 +307,10 @@ const App = {
       this.perfil=perfil; this.user=perfil.es_admin?U.store.get('amhsc-user',perfil.area):perfil.area; if(!CONFIG.AREAS[this.user]) this.user=perfil.area;
     }
     this.brand();
+    // módulos según la asociación: los que no contrató se ven como "Pronto" (si tienen vista previa) o no se ven
+    const mods=ASOC.modulos||['estadios'];
+    this.modules=this.modules.map(m=>mods.includes(m.id)?m:(m.pronto?App.placeholder(m.id,m.pronto.nombre,m.pronto.sub,m.pronto.items):null)).filter(Boolean);
+    this.conEstadios=mods.includes('estadios');
     await Clubes.load();
     window.addEventListener('hashchange',()=>this.route());
     this.route();

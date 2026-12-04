@@ -100,7 +100,6 @@ begin
   new.editado := now();
   return new;
 end $$;
-drop trigger if exists sel_jugadores_guardia on public.sel_jugadores;
 create trigger sel_jugadores_guardia before update on public.sel_jugadores for each row execute function privado.sel_jugadores_guardia();
 
 -- ---------- entrenamientos ----------
