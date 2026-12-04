@@ -466,7 +466,7 @@ function cuerpo(){
   return sub==='accesos'&&esHC()?accesos(tabs):sub==='agenda'?agenda(tabs):plantel(tabs);
 }
 /* ---------- plantel del cuerpo técnico (fichas) ---------- */
-const FUNC=['Entrenador/a principal','Asistente','Preparador/a físico/a','Kinesiólogo/a','Médico/a','Manager','Videoanalista','Coordinación','Otro'];
+const FUNC=['Entrenador/a principal','Asistente','Preparador/a físico/a','Kinesiólogo/a','Médico/a','Jefe de equipo','Videoanalista','Coordinación','Otro'];
 const telWa=t=>{ let d=String(t||'').replace(/\D/g,''); if(!d) return ''; if(d.startsWith('0')) d=d.slice(1); if(!d.startsWith('54')) d='549'+d; return d; };
 const miEmail=()=>String(App.perfil&&App.perfil.email||'').toLowerCase();
 const yoStaff=()=>S.st.find(x=>String(x.email||'').toLowerCase()===miEmail());
@@ -483,8 +483,8 @@ const gruposTxt=g=>{ g=g||[]; if(!g.length) return ''; if(g.length>3) return g.l
 const avatar=(x,big)=>x.foto?`<img class="sx-foto${big?' big':''}" src="${esc(x.foto)}" alt="">`:`<span class="sx-ini${big?' big':''}">${ini(x.nombre)}</span>`;
 const editaFicha=x=>esHC()||(R().rol==='entrenador'&&(x.grupos||[]).length&&x.grupos.every(g=>{ const [r,c]=g.split('|'); return editaGrupo(r,c); }));
 function plantel(tabs){
-  const F=S.stf||'todos', L=S.st, inc=L.filter(x=>faltan(x).length), cp=L.filter(certPend);
-  const V=F==='inc'?inc:F==='cert'?cp:L;
+  const F=S.stf||'todos', L=S.st, inc=L.filter(x=>faltan(x).length), cp=L.filter(certPend), q=U.norm(S.stq||'');
+  const V=(F==='inc'?inc:F==='cert'?cp:L).filter(x=>!q||U.norm(x.nombre+' '+x.funcion).includes(q));
   const ed=esHC()||R().rol==='entrenador';
   const row=x=>{ const fa=faltan(x), ce=certEstado(x), tw=telWa(x.telefono), mio=String(x.email||'').toLowerCase()===miEmail();
     return `<div class="sx-stf ${editaFicha(x)||mio?'sx-click':''}" ${editaFicha(x)||mio?`onclick="SX.stEdit('${x.id}')"`:''}>${avatar(x)}
@@ -497,15 +497,15 @@ function plantel(tabs){
    <button class="sx-chip" aria-pressed="${F==='todos'}" onclick="SX.stf('todos')">Todos · ${L.length}</button>
    <button class="sx-chip" aria-pressed="${F==='inc'}" onclick="SX.stf('inc')">Datos incompletos · ${inc.length}</button>
    <button class="sx-chip" aria-pressed="${F==='cert'}" onclick="SX.stf('cert')">Certificado pendiente · ${cp.length}</button></div>
-   <div class="sx-sp"></div><button class="sx-btn sm" onclick="SX.miPerfil()">Mi perfil</button>${ed?'<button class="sx-btn p sm" onclick="SX.stEdit()">+ Sumar</button>':''}</div>
-  <div class="sx-stlist">${V.map(row).join('')||'<div class="sx-empty">No hay nadie en esta lista</div>'}</div>`;
+   <div class="sx-sp"></div><input class="sx-buscar" id="sxStq" type="search" placeholder="Buscar por nombre" value="${esc(S.stq||'')}" oninput="SX.stq(this.value)" aria-label="Buscar por nombre"><button class="sx-btn sm" onclick="SX.miPerfil()">Mi perfil</button>${ed?'<button class="sx-btn p sm" onclick="SX.stEdit()">+ Sumar</button>':''}</div>
+  <div class="sx-stlist" id="sxStL">${V.map(row).join('')||'<div class="sx-empty">'+(q?'No encontré a nadie con ese nombre':'No hay nadie en esta lista')+'</div>'}</div>`;
 }
 function miPerfil(){ const y=yoStaff(); if(y) return stEdit(y.id); stEdit(null,true); }
 function stEdit(id,propio){
   const x=id?S.st.find(y=>y.id===id):(propio?{nombre:App.perfil&&App.perfil.nombre||'',funcion:{entrenador:'Entrenador/a principal',pf:'Preparador/a físico/a',hc:'Coordinación',admin:'Coordinación'}[R().rol]||'Asistente',email:miEmail(),grupos:R().categoria?[R().rama+'|'+R().categoria]:[]}:{funcion:'Asistente',grupos:[S.r+'|'+S.c]});
   if(!x) return;
   const mio=String(x.email||'').toLowerCase()===miEmail()&&!!miEmail(), full=!id?(!propio||esHC()):editaFicha(x), ce=certEstado(x);
-  S.sheet={t:'st',id,propio:!!propio}; S._foto=x.foto||null; S._cert=null;
+  S.sheet={t:'st',id,propio:!!propio}; S._foto=x.foto||null; S._cert=null; S._dni=null; S._tit=(x.titulos_archivos||[]).slice(); S._titN=[];
   const grupos=RAMAS.flatMap(([r])=>CATS.map(c=>[r+'|'+c,ramaN(r)+' '+c])).filter(([g])=>{ const [r,c]=g.split('|'); return esHC()||editaGrupo(r,c)||(x.grupos||[]).includes(g); });
   openS(`<p class="sub3" style="margin:0 0 10px">${mio?'Tus datos los ve solo el cuerpo técnico de la asociación.':'Ficha del cuerpo técnico'}</p>
   <div class="sx-card sx-fic"><div class="sx-fichead"><label class="sx-fotobtn" title="Cambiar foto">${avatar(x,true).replace('class="sx-','id="sxFotoV" class="sx-')}<input type="file" accept="image/*" onchange="SX.stFoto(this)" hidden></label>
@@ -516,10 +516,15 @@ function stEdit(id,propio){
    <div class="f"><span class="lbl">Seleccionados a cargo</span><div class="sx-opts">${grupos.map(([g,n])=>`<label><input type="checkbox" data-g="${g}" ${(x.grupos||[]).includes(g)?'checked':''}> ${n}</label>`).join('')}</div></div>`:''}
    <div class="f"><label for="sxSt">Teléfono / WhatsApp <i class="sx-req">*</i></label><input id="sxSt" type="tel" value="${esc(x.telefono||'')}" placeholder="Ej. 261 555 1234"></div>
    <div class="pair"><div class="f"><label for="sxSd">DNI <i class="sx-req">*</i></label><input id="sxSd" inputmode="numeric" value="${esc(x.dni||'')}"></div>
-   <div class="f"><label for="sxSb">Nacimiento <i class="sx-req">*</i></label><input id="sxSb" type="date" value="${x.nacimiento||''}"></div></div></div>
-  <div class="sx-card sx-fic"><h3 style="font-size:17px">Opcional</h3>
+   <div class="f"><label for="sxSb">Nacimiento <i class="sx-req">*</i></label><input id="sxSb" type="date" value="${x.nacimiento||''}"></div></div>
+   <div class="f"><span class="lbl">Foto del DNI</span><div class="sx-files">${x.dni_archivo?`<button class="sx-file" onclick="SX.verArch('${esc(x.dni_archivo)}')">📄 Ver foto del DNI</button>`:''}
+    <label class="sx-btn sm sx-uplb" id="sxDniL"><span>${x.dni_archivo?'Cambiar foto':'Subir foto (frente y dorso)'}</span><input type="file" accept="image/*,application/pdf" onchange="SX.stArch(this,'dni')" hidden></label></div></div></div>
+  <div class="sx-card sx-fic"><h3 style="font-size:17px">Más datos</h3>
    <div class="f"><label for="sxSe">Contacto de emergencia</label><input id="sxSe" value="${esc(x.emergencia||'')}" placeholder="Nombre y teléfono"></div>
-   <div class="f"><label for="sxSc">Títulos y cursos</label><input id="sxSc" value="${esc(x.titulos||'')}" placeholder="Ej. Entrenador/a nivel 2"></div>
+   <div class="f"><label for="sxSc">Títulos y cursos</label><input id="sxSc" value="${esc(x.titulos||'')}" placeholder="Ej. Entrenador/a nivel 2, Prof. de Educación Física"></div>
+   <div class="f"><span class="lbl">Archivos de títulos y cursos</span><div class="sx-files" id="sxTitF">${(x.titulos_archivos||[]).map((a,i)=>`<span class="sx-file"><button onclick="SX.verArch('${esc(a.path)}')">📄 ${esc(a.nombre)}</button><button class="x" aria-label="Quitar" onclick="SX.titQuitar(${i})">✕</button></span>`).join('')}
+    <label class="sx-btn sm sx-uplb"><span>+ Subir título o curso</span><input type="file" accept="application/pdf,image/*" multiple onchange="SX.stArch(this,'tit')" hidden></label></div>
+    <small class="s" style="display:block;margin-top:6px">Para los Torneos Argentinos piden la titulación de entrenadores y PF.</small></div>
    <div class="f"><span class="lbl">Certificado de buena conducta <span class="sx-pill ${ce[1]}">${ce[0]}</span></span>
     <div class="pair" style="align-items:end"><div class="f" style="margin:0"><label for="sxSk" style="font-weight:500">Fecha de emisión</label><input id="sxSk" type="date" value="${x.cert_fecha||''}"></div>
     <div class="f" style="margin:0"><label class="sx-btn sx-upl" id="sxCertL">${x.cert_archivo?'Cambiar PDF o foto':'Subir PDF o foto'}<input type="file" accept="application/pdf,image/*" onchange="SX.stCert(this)" hidden></label></div></div>
@@ -530,6 +535,11 @@ function stEdit(id,propio){
   ${mio?'<button class="sx-btn" style="width:100%;margin-top:10px" onclick="SX.clave()">Cambiar mi contraseña</button>':''}
   <div class="actions" style="justify-content:space-between;margin-top:10px">${id&&editaFicha(x)?`<button class="btn" style="color:var(--rd)" onclick="SX.stDel('${id}')">Sacar del plantel</button>`:'<span></span>'}<button class="btn" onclick="App_close()">Cerrar</button></div>`,true);
 }
+function stArch(inp,tipo){ const fs=[...(inp.files||[])]; if(!fs.length) return; if(fs.some(f=>f.size>5*1024*1024)) return toast('Cada archivo tiene que pesar menos de 5 MB.');
+  if(tipo==='dni'){ S._dni=fs[0]; const l=U.$('#sxDniL span'); if(l) l.textContent='✓ '+fs[0].name.slice(0,28); return; }
+  S._titN=S._titN.concat(fs); const box=U.$('#sxTitF'); if(box) box.insertAdjacentHTML('afterbegin',fs.map(f=>`<span class="sx-file new">📎 ${esc(f.name.slice(0,40))}</span>`).join('')); inp.value=''; }
+function titQuitar(i){ S._tit.splice(i,1); const box=U.$('#sxTitF'); if(box&&box.children[i+S._titN.length]) box.children[i+S._titN.length].remove(); toast('Se quita al guardar.'); }
+async function verArch(path){ try{ const {data,error}=await Net.sb.storage.from('sel-docs').createSignedUrl(path,300); if(error) throw error; window.open(data.signedUrl,'_blank'); }catch(e){ fail(e); } }
 // foto: se achica en el teléfono antes de guardarla
 function stFoto(inp){ const f=inp.files&&inp.files[0]; if(!f) return; const img=new Image(), u=URL.createObjectURL(f);
   img.onload=()=>{ const s=240, c=document.createElement('canvas'), k=Math.max(s/img.width,s/img.height); c.width=c.height=s; const g=c.getContext('2d');
@@ -551,6 +561,10 @@ async function stGo(b){
   if(row.cert_fecha&&row.cert_fecha>hoy()) return toast('La fecha de emisión no puede ser futura.');
   b.disabled=true; b.textContent='Guardando…';
   try{
+    const sube=async(f,tipo)=>{ const ext=(f.name.split('.').pop()||'pdf').toLowerCase().replace(/[^a-z0-9]/g,''), path=`${App.asoc.id}/${tipo}/${id||'nuevo'}-${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+      const {error:ue}=await Net.sb.storage.from('sel-docs').upload(path,f,{upsert:true,contentType:f.type||undefined}); if(ue) throw ue; return path; };
+    if(S._dni) row.dni_archivo=await sube(S._dni,'dni');
+    const tit=S._tit.slice(); for(const f of S._titN) tit.push({path:await sube(f,'titulos'),nombre:f.name.slice(0,60)}); row.titulos_archivos=tit;
     if(S._cert){ const ext=(S._cert.name.split('.').pop()||'pdf').toLowerCase().replace(/[^a-z0-9]/g,''), path=`${App.asoc.id}/certificados/${id||'nuevo'}-${Date.now()}.${ext}`;
       const {error:ue}=await Net.sb.storage.from('sel-docs').upload(path,S._cert,{upsert:true,contentType:S._cert.type||undefined}); if(ue) throw ue; row.cert_archivo=path; }
     const q=id?Net.sb.from('sel_staff').update(row).eq('id',id):Net.sb.from('sel_staff').insert(Object.assign({asociacion_id:App.asoc.id},row));
@@ -701,7 +715,7 @@ window.SX={go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
   perfil,asis,mk,crear,crearGo,suspender,suspGo,reactivar,
   ct(id,v){ const M=S.cortes[S.r+S.c]=S.cortes[S.r+S.c]||{}; if(v) M[id]=1; else delete M[id]; draw(); },
-  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,stEdit,stGo,stDel,stFoto,stCert,stVerCert,miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
+  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,stEdit,stGo,stDel,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
   ctGo,volver,novoy,voy,alta,altaGo,subir,subirGo,ev,estado,doc,obs,esq:esqSet,pos,baja,tests,testsGo,lesion,lesionGo,alta_med:altaMed,reiniciar,reiniciarGo};
 
 /* ---------- registro ---------- */

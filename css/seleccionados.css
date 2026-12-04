@@ -186,3 +186,13 @@
 .sx-lnk{border:0;background:none;color:var(--n2);font-weight:600;padding:6px 0 0;cursor:pointer;text-decoration:underline}
 #sheet .sx-card{box-shadow:0 0 0 1px var(--line)}
 @media (max-width:640px){.sx-stf{flex-wrap:wrap;padding:12px}.sx-stb{width:100%;padding-left:62px}.sx-stbar .sx-chips{width:100%}}
+
+.sx-buscar{border:1.5px solid var(--line-2);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;min-width:200px;background:#fff}
+.sx-buscar:focus{outline:2px solid var(--n3);border-color:transparent}
+.sx-files{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sx-file{display:inline-flex;align-items:center;gap:4px;background:var(--sx-t);color:var(--n2);border-radius:10px;padding:0;font-size:13.5px;font-weight:600;border:0}
+.sx-file button,button.sx-file{border:0;background:none;color:inherit;font:inherit;padding:7px 10px;cursor:pointer}
+.sx-file .x{padding:7px 9px 7px 2px;opacity:.7}
+.sx-file.new{padding:7px 10px;background:#e3f4ea;color:#1f7a45}
+.sx-uplb{cursor:pointer;display:inline-flex!important;align-items:center}
+@media (max-width:640px){.sx-buscar{flex:1 1 100%;min-width:0;order:-1}}
