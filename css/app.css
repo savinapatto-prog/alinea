@@ -465,3 +465,5 @@ aside{display:flex;flex-direction:column;gap:16px;align-self:start}
 .login-logo{width:56px;height:56px;display:block;margin:0 0 12px}
 .brandfoot{text-align:center;color:var(--faint);font-size:12.5px;padding:18px 0 90px;display:flex;align-items:center;justify-content:center;gap:6px}
 .brandfoot img{width:16px;height:16px}
+
+.login-asoc .login-logo{width:auto;height:72px;object-fit:contain}

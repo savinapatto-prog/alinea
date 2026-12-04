@@ -98,6 +98,17 @@ const ASOC_DEMO = { id:'amhsc', nombre:'Asociación Mendocina de Hockey sobre C�
   escudo_url:'img/asociaciones/amhsc.svg', color_1:'#122C6B', color_2:'#1F55B3', color_3:'#3E8EE0', color_4:'#6FC3F5', modulos:['estadios'] };
 let ASOC = ASOC_DEMO;
 const ALINEA = { nombre:'Alinea', producto:'Asociaciones', logo:'img/alinea.svg' };
+/* login propio por asociación: …/?salta muestra el ingreso con los colores y el escudo de Salta.
+   Solo cambia cómo se ve la pantalla de ingreso; adentro manda la asociación del usuario. */
+const LOGIN_MARCAS = {
+  salta: { id:'salta', nombre:'Asociación Salteña de Hockey', sigla:'A.S.H.', ciudad:'Salta', escudo_url:'img/asociaciones/salta.png',
+    color_1:'#5c1209', color_2:'#801a0e', color_3:'#a8402c', color_4:'#d9826e' },
+  mendoza: ASOC_DEMO, amhsc: ASOC_DEMO
+};
+const marcaLogin = () => {
+  const q=new URLSearchParams(location.search), k=(q.get('a')||[...q.keys()].find(x=>LOGIN_MARCAS[x.toLowerCase()])||'').toLowerCase();
+  return LOGIN_MARCAS[k]||null;
+};
 
 /* ---------- conexión a Supabase ----------
    Si js/config.js tiene URL y clave, y el servidor responde, la app trabaja en línea con login.
@@ -267,9 +278,12 @@ const App = {
 
   /* ----- login ----- */
   showLogin(msg){
-    this.perfil=false; this.brand('alinea'); this.renderShell(); this.setSubtabs([]); this.setHero('Ingresar',''); document.title='Ingresar · Alinea Asociaciones';
-    U.$('#app').innerHTML=`<form class="login" id="loginF" novalidate>
-      <img class="login-logo" src="img/alinea.svg" alt=""><h2>Alinea Asociaciones</h2><p class="sub3">Ingresá con el mail y la contraseña que te dio tu asociación.</p>
+    const mk=marcaLogin();
+    this.perfil=false; if(mk){ ASOC=Object.assign({},ASOC,mk); this.brand(); } else this.brand('alinea');
+    this.renderShell(); this.setSubtabs([]); this.setHero('Ingresar',mk?mk.nombre:''); document.title='Ingresar · '+(mk?mk.sigla+' · Alinea':'Alinea Asociaciones');
+    U.$('#app').innerHTML=`<form class="login${mk?' login-asoc':''}" id="loginF" novalidate>
+      ${mk?`<img class="login-logo" src="${U.esc(mk.escudo_url)}" alt="Escudo ${U.esc(mk.sigla)}"><h2>${U.esc(mk.nombre)}</h2><p class="sub3">Ingresá con el mail y la contraseña que te dio la asociación.</p>`
+        :`<img class="login-logo" src="img/alinea.svg" alt=""><h2>Alinea Asociaciones</h2><p class="sub3">Ingresá con el mail y la contraseña que te dio tu asociación.</p>`}
       ${msg?`<div class="warnbox on">${U.esc(msg)}</div>`:''}
       <div class="f"><label for="lMail">Mail</label><input id="lMail" type="email" autocomplete="email" required></div>
       <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password"></div>
