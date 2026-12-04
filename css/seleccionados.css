@@ -147,3 +147,14 @@
   .sx-row{flex-wrap:wrap}.sx-row .t{flex:1 1 150px}
 }
 .hero .modnav:empty{display:none}
+
+/* cuerpo técnico y secciones */
+.sx-acc{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}.sx-acc small{color:var(--muted);font-size:12.5px}
+.sx-link{background:var(--sx-t);color:var(--n2);border-radius:12px;padding:10px 12px;font-weight:600;word-break:break-all;font-size:14px}
+.sx-wa{white-space:pre-wrap;background:#f3f7f4;border-radius:14px;padding:14px;font:inherit;font-size:15px;margin:6px 0 14px}
+.sx-sectbl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sx-secrow{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);gap:6px}
+.sx-secrow:last-child{border-bottom:0}.sx-secrow.h{background:#faf8f8;font-size:12.5px;color:var(--muted)}.sx-secrow.h b{text-align:center;font-weight:600}
+.sx-secrow label{display:flex;justify-content:center}.sx-secrow input{width:20px;height:20px;accent-color:var(--n2)}
+@media (max-width:640px){.sx-secrow{grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,.7fr));font-size:13.5px;padding:9px 8px}.sx-secrow.h{font-size:11px}
+  .sx-acc{flex-direction:row;align-items:center;width:100%;justify-content:space-between;padding-left:56px}}

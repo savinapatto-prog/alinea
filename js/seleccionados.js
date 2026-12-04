@@ -19,7 +19,7 @@ const ROLES={admin:'Administrador',hc:'Head Coach',entrenador:'Entrenador/a',pf:
 const MOTIVOS=['Lluvia','Calor extremo','Cancha no disponible','Viaje del plantel','Otro'];
 
 /* ---------- estado ---------- */
-const S={rol:null,jug:[],ent:[],asi:new Map(),v:'inicio',r:'D',c:'Sub-16',mes:null,cortes:{},unsub:[],root:null,sheet:null,loaded:false};
+const S={rol:null,roles:[],ag:[],ct:'agenda',jug:[],ent:[],asi:new Map(),v:'inicio',r:'D',c:'Sub-16',mes:null,cortes:{},unsub:[],root:null,sheet:null,loaded:false};
 const hoy=()=>U.iso(new Date());
 const ramaN=r=>r==='C'?'Caballeros':'Damas';
 const jw=r=>r==='C'?'jugador':'jugadora';
@@ -54,8 +54,8 @@ async function all(t){
 }
 async function cargar(){
   const email=String(App.perfil&&App.perfil.email||'').toLowerCase();
-  const [roles,jug,ent,asi]=await Promise.all([all('sel_roles'),all('sel_jugadores'),all('sel_entrenamientos'),all('sel_asistencia')]);
-  S.rol=roles.find(x=>x.email===email)||null;
+  const [roles,jug,ent,asi,ag]=await Promise.all([all('sel_roles'),all('sel_jugadores'),all('sel_entrenamientos'),all('sel_asistencia'),all('sel_agenda').catch(()=>[])]);
+  S.rol=roles.find(x=>x.email===email&&x.activo!==false)||null; S.roles=roles; S.ag=ag;
   S.jug=jug.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
   S.ent=ent.sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
   S.asi=new Map(asi.map(a=>[a.entrenamiento_id+'|'+a.jugador_id,a.estado]));
@@ -93,7 +93,8 @@ async function upd(j,patch,msg){
 /* ---------- cabecera del módulo ---------- */
 const VISTAS=()=>{
   if(!esStaff()) return [{id:'inicio',label:'Inicio'}];
-  return [{id:'inicio',label:'Inicio'},...(esHC()?[{id:'panel',label:'Panel del Head Coach'}]:[]),{id:'planteles',label:'Seleccionados'},{id:'entr',label:'Entrenamientos'},{id:'listados',label:'Listados'},{id:'eval',label:'Evaluaciones'}];
+  return [{id:'inicio',label:'Inicio'},{id:'panel',label:'Panel del Head Coach'},{id:'planteles',label:'Seleccionados'},{id:'entr',label:'Entrenamientos'},{id:'listados',label:'Listados'},{id:'eval',label:'Evaluaciones'},{id:'cuerpo',label:'Cuerpo técnico'}]
+    .filter(v=>v.id==='inicio'||(ve(v.id)&&(v.id!=='panel'||esHC())));
 };
 function go(v){ S.v=v; draw(); scrollTo(0,0); }
 function filtros(){
@@ -107,7 +108,7 @@ function draw(){
   const vs=VISTAS(); if(!vs.some(v=>v.id===S.v)) S.v='inicio';
   App.setHero('Seleccionados', esStaff()?(R().rol==='entrenador'||R().rol==='pf'?`${ROLES[R().rol]} · ${R().rama?ramaN(R().rama)+' ':''}${R().categoria||'todas las categorías'}`:'Seleccionados provinciales · '+App.asoc.nombre):'Selección '+(App.asoc.ciudad||''));
   App.setSubtabs(vs.length>1?vs:[], S.v, go);
-  const V={inicio:esStaff()?inicio:jugHome,panel,planteles,entr,listados,eval:evalv}[S.v];
+  const V={inicio:esStaff()?inicio:jugHome,panel,planteles,entr,listados,eval:evalv,cuerpo}[S.v];
   S.root.innerHTML=`<div class="sx">${V()}</div>`;
 }
 
@@ -121,13 +122,14 @@ function inicio(){
   const r=S.r, vis=S.jug.filter(j=>j.rama===r&&veGrupo(j.rama,j.categoria)&&j.estado!=='Cortado'), les=vis.filter(j=>j.lesion).length;
   const fijo=R().categoria, nom=App.perfil&&App.perfil.nombre||ROLES[R().rol];
   const T=[];
-  if(esHC()) T.push({t:'Panel del Head Coach',s:'Resumen de todos los seleccionados',i:'coach',c:'var(--n2)',bg:'var(--sx-t)',on:"SX.go('panel')",n:les,it:[['Asistencia',"SX.go('panel')",''],[ao(r,'Lesionadas','Lesionados'),"SX.go('panel')",les],['Semanas de entrenamiento',"SX.go('panel')",''],['Planificación',"SX.dev()",'']]});
-  T.push({t:'Seleccionados',s:fijo?ramaN(r)+' '+fijo:vis.length+' '+jws(r)+' · '+ramaN(r),i:'team',c:'#2d4f9e',bg:'#e3eaf7',on:"SX.go('planteles')",it:[['Seleccionados',"SX.go('planteles')",''],['Perfiles',"SX.go('planteles')",''],['Listados',"SX.go('listados')",''],['Evaluaciones',"SX.go('eval')",'']]});
-  T.push({t:'Entrenamientos',s:'Martes y jueves 19 hs',i:'cal',c:'#2f8a78',bg:'#dff0ec',on:"SX.go('entr')",it:[['Entrenamientos y asistencia',"SX.go('entr')",''],['Crear',"SX.go('entr');SX.crear()",''],['Suspender',"SX.go('entr');SX.suspender()",'']]});
-  if(esHC()) T.push({dev:1,t:'Cuerpo técnico',s:'Accesos y agenda',i:'staff',c:'#6b4fa0',bg:'#ece6f6',it:[['Accesos'],['Agenda']]});
-  T.push({dev:1,t:'Comunicación',s:'Todo por WhatsApp',i:'msg',c:'#1f9d55',bg:'#e3f4ea',it:esHC()?[['Avisos'],['Mensajes a los entrenadores']]:[['Mensajes del Head Coach']]});
-  if(R().rol!=='pf') T.push({dev:1,t:'Torneos Argentinos',s:'Fixture, rivales y evaluación',i:'trophy',c:'#d58a1f',bg:'#fbeedb',it:[['Fixture'],['Análisis rival'],['Evaluaciones por partido']]});
-  if(esHC()) T.push({dev:1,t:'Planificación',s:'Plan anual y microciclos',i:'plan',c:'#3a8a8a',bg:'#dff0f0',it:[['Plan anual y microciclos'],['Ejercicios y pizarra']]});
+  if(esHC()&&ve('panel')) T.push({t:'Panel del Head Coach',s:'Resumen de todos los seleccionados',i:'coach',c:'var(--n2)',bg:'var(--sx-t)',on:"SX.go('panel')",n:les,it:[['Asistencia',"SX.go('panel')",''],[ao(r,'Lesionadas','Lesionados'),"SX.go('panel')",les],['Semanas de entrenamiento',"SX.go('panel')",''],['Planificación',"SX.dev()",'']]});
+  if(ve('planteles')) T.push({t:'Seleccionados',s:fijo?ramaN(r)+' '+fijo:vis.length+' '+jws(r)+' · '+ramaN(r),i:'team',c:'#2d4f9e',bg:'#e3eaf7',on:"SX.go('planteles')",it:[['Seleccionados',"SX.go('planteles')",''],['Perfiles',"SX.go('planteles')",''],['Listados',"SX.go('listados')",''],['Evaluaciones',"SX.go('eval')",'']]});
+  if(ve('entr')) T.push({t:'Entrenamientos',s:'Martes y jueves 19 hs',i:'cal',c:'#2f8a78',bg:'#dff0ec',on:"SX.go('entr')",it:[['Entrenamientos y asistencia',"SX.go('entr')",''],['Crear',"SX.go('entr');SX.crear()",''],['Suspender',"SX.go('entr');SX.suspender()",'']]});
+  if(ve('cuerpo')){ const pa=agendaItems().filter(a=>a.fecha>=hoy()&&a.fecha<=U.iso(U.addDays(new Date(),7))).length;
+    T.push({t:'Cuerpo técnico',s:esHC()?'Accesos y agenda':'Agenda',i:'staff',c:'#6b4fa0',bg:'#ece6f6',on:"SX.ctab('agenda')",it:[['Agenda',"SX.ctab('agenda')",pa||''],...(esHC()?[['Accesos',"SX.ctab('accesos')",'']]:[])]}); }
+  if(ve('comunicacion')) T.push({dev:1,t:'Comunicación',s:'Todo por WhatsApp',i:'msg',c:'#1f9d55',bg:'#e3f4ea',it:esHC()?[['Avisos'],['Mensajes a los entrenadores']]:[['Mensajes del Head Coach']]});
+  if(ve('torneos')) T.push({dev:1,t:'Torneos Argentinos',s:'Fixture, rivales y evaluación',i:'trophy',c:'#d58a1f',bg:'#fbeedb',it:[['Fixture'],['Análisis rival'],['Evaluaciones por partido']]});
+  if(ve('planificacion')) T.push({dev:1,t:'Planificación',s:'Plan anual y microciclos',i:'plan',c:'#3a8a8a',bg:'#dff0f0',it:[['Plan anual y microciclos'],['Ejercicios y pizarra']]});
   const rs=ramasVisibles();
   return `<div class="sx-top"><div><h2>Hola, ${esc(nom)}</h2><p>${fijo?(R().rol==='pf'?'Preparador físico · ':'Entrenador · ')+ramaN(r)+' '+fijo:'Seleccionados de '+ramaN(r)} · temporada ${new Date().getFullYear()+1}</p></div><div class="sx-sp"></div>
   ${rs.length>1?`<div class="sx-seg">${rs.map(([k,n])=>`<button aria-pressed="${S.r===k}" onclick="SX.rama('${k}')">${n}</button>`).join('')}</div>`:''}</div>
@@ -423,6 +425,144 @@ async function lesionGo(id,b){
 }
 async function altaMed(id){ const j=J(id); if(await upd(j,{lesion:null},'Alta médica guardada')){ perfil(id); draw(); } }
 
+/* ---------- secciones: qué perfil ve qué (lo elige el admin, por asociación) ---------- */
+const SECC=[
+  ['panel','Panel del Head Coach',['hc']],
+  ['planteles','Seleccionados y perfiles',['hc','entrenador','pf']],
+  ['entr','Entrenamientos y asistencia',['hc','entrenador','pf']],
+  ['listados','Listados y cortes',['hc','entrenador','pf']],
+  ['eval','Evaluaciones',['hc','entrenador','pf']],
+  ['cuerpo','Cuerpo técnico (agenda)',['hc','entrenador','pf']],
+  ['comunicacion','Comunicación',['hc','entrenador','pf','jugadora']],
+  ['torneos','Torneos Argentinos',['hc','entrenador']],
+  ['planificacion','Planificación',['hc']]
+];
+const PERF=[['hc','Head Coach'],['entrenador','Entrenador/a'],['pf','PF'],['jugadora','Jugadora']];
+const secRoles=k=>{ const m=(App.asoc&&App.asoc.sel_secciones)||{}; return Array.isArray(m[k])?m[k]:(SECC.find(s=>s[0]===k)||[,,[]])[2]; };
+const ve=k=>R().rol==='admin'||secRoles(k).includes(R().rol);
+function secciones(){
+  S.sheet={t:'secc'};
+  openS(`<h2>Secciones</h2><p class="sub3">Elegí qué ve cada perfil en ${esc(App.asoc.nombre)}. Vos, como administrador, ves todo.</p>
+  <div class="sx-sectbl"><div class="sx-secrow h"><span></span>${PERF.map(p=>`<b>${p[1]}</b>`).join('')}</div>
+  ${SECC.map(([k,n])=>`<div class="sx-secrow"><span>${n}</span>${PERF.map(([r])=>`<label><input type="checkbox" data-k="${k}" data-r="${r}" ${secRoles(k).includes(r)?'checked':''} aria-label="${n}: ${r}"></label>`).join('')}</div>`).join('')}</div>
+  <p class="sub3" style="margin-top:10px">Los permisos de la base no cambian: esto solo muestra u oculta las secciones.</p>
+  <div class="actions"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" onclick="SX.seccGo(this)">Guardar</button></div>`,true);
+}
+async function seccGo(b){
+  const m={}; SECC.forEach(([k])=>m[k]=[...U.$('#sheet').querySelectorAll(`[data-k="${k}"]:checked`)].map(x=>x.dataset.r));
+  b.disabled=true;
+  try{ const {error}=await Net.sb.rpc('sel_guardar_secciones',{p:m}); if(error) throw error; App.asoc.sel_secciones=m; App_close(); draw(); toast('Secciones guardadas'); }
+  catch(e){ b.disabled=false; fail(e); }
+}
+
+/* ---------- cuerpo técnico: agenda y accesos ---------- */
+const TIPOS_AG=['Reunión','Viaje','Partido','Otro'];
+const agCol={Reunión:['#ece6f6','#6b4fa0'],Viaje:['#e3eaf7','#2d4f9e'],Partido:['#fbeedb','#b26a00'],Otro:['#f0eeee','#55627E'],Concentración:['#dff0ec','#2f8a78']};
+const grupoTxt=(r,c)=>c?ramaN(r)+' '+c:'Todo el cuerpo técnico';
+function cuerpo(){
+  const sub=S.ct||'agenda', tabs=esHC()?`<div class="sx-seg" role="group" aria-label="Cuerpo técnico"><button aria-pressed="${sub==='agenda'}" onclick="SX.ctab('agenda')">Agenda</button><button aria-pressed="${sub==='accesos'}" onclick="SX.ctab('accesos')">Accesos</button></div>`:'';
+  return sub==='accesos'&&esHC()?accesos(tabs):agenda(tabs);
+}
+function agendaItems(){
+  const visto=new Set();
+  const conc=S.ent.filter(e=>e.tipo==='Concentración'&&!e.suspendido&&veGrupo(e.rama,e.categoria)).map(e=>{ const k=e.fecha+e.hora+e.lugar; const cats=S.ent.filter(x=>x.tipo==='Concentración'&&!x.suspendido&&x.fecha===e.fecha&&x.hora===e.hora&&x.lugar===e.lugar&&veGrupo(x.rama,x.categoria));
+    if(visto.has(k)) return null; visto.add(k);
+    return {conc:1,fecha:e.fecha,hora:e.hora,tipo:'Concentración',titulo:'Concentración',lugar:e.lugar,quien:cats.length>2?'Varios seleccionados':cats.map(x=>grupoTxt(x.rama,x.categoria)).join(' y ')}; }).filter(Boolean);
+  return S.ag.map(a=>Object.assign({quien:grupoTxt(a.rama,a.categoria)},a)).concat(conc).sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
+}
+function agenda(tabs){
+  const h=hoy(), all=agendaItems(), prox=all.filter(a=>a.fecha>=h), pas=all.filter(a=>a.fecha<h).reverse().slice(0,8);
+  const row=a=>{ const x=fx(a.fecha), c=agCol[a.tipo]||agCol.Otro;
+    return `<div class="sx-row ${a.conc?'':'sx-click'}" ${a.conc?'':`onclick="SX.agEdit('${a.id}')"`}><div class="sx-dt"><small>${x.w}</small><b>${x.d}</b><small>${x.m}</small></div>
+    <div class="t"><b>${esc(a.titulo)}</b><div>${a.hora?hm(a.hora)+' hs · ':''}${a.lugar?esc(a.lugar)+' · ':''}${esc(a.quien)}</div>${a.notas?`<div>${esc(a.notas)}</div>`:''}</div>
+    <span class="sx-pill" style="background:${c[0]};color:${c[1]}">${a.tipo}</span></div>`; };
+  return `<div class="sx-top"><div><h2>Agenda del cuerpo técnico</h2><p>Reuniones, viajes y partidos${esHC()?'':' de tu seleccionado'} · las concentraciones salen de Entrenamientos</p></div><div class="sx-sp"></div>${tabs}</div>
+  <div class="sx-grid"><div><div class="sx-card"><div class="sx-h" style="margin-top:0"><h3 style="margin:0">Próximo</h3><button class="sx-btn p sm" onclick="SX.agEdit()">+ Nuevo</button></div>
+  ${prox.map(row).join('')||'<div class="sx-empty">No hay nada agendado</div>'}</div></div>
+  <div><div class="sx-card"><h3>Lo último</h3>${pas.map(row).join('')||'<div class="s" style="margin:0">Todavía no hay nada</div>'}</div></div></div>`;
+}
+function agEdit(id){
+  const a=id?S.ag.find(x=>x.id===id):{fecha:hoy(),hora:'20:30',tipo:'Reunión',rama:esHC()?null:R().rama||S.r,categoria:esHC()?null:R().categoria||S.c};
+  if(!a) return;
+  const ops=[...(esHC()?[['','Todo el cuerpo técnico']]:[]),...ramasVisibles().flatMap(([r])=>catsVisibles(r).map(c=>[r+'|'+c,ramaN(r)+' '+c]))];
+  const cur=a.categoria?a.rama+'|'+a.categoria:'';
+  S.sheet={t:'ag',id};
+  openS(`<h2>${id?'Editar':'Nuevo en la agenda'}</h2><p class="sub3">Lo ve el cuerpo técnico del grupo que elijas</p>
+  <div class="f"><span class="lbl">Tipo</span><div class="sx-opts">${TIPOS_AG.map(t=>`<label><input type="radio" name="sxAt" value="${t}" ${a.tipo===t?'checked':''}> ${t}</label>`).join('')}</div></div>
+  <div class="f"><label for="sxAti">Título</label><input id="sxAti" value="${esc(a.titulo||'')}" placeholder="Ej. Reunión de cuerpo técnico"></div>
+  <div class="pair"><div class="f"><label for="sxAf">Fecha</label><input id="sxAf" type="date" value="${a.fecha}"></div><div class="f"><label for="sxAh">Hora</label><input id="sxAh" type="time" value="${hm(a.hora)}"></div></div>
+  <div class="f"><label for="sxAl">Lugar</label><input id="sxAl" value="${esc(a.lugar||'')}" placeholder="Opcional"></div>
+  <div class="f"><label for="sxAg">Para</label><select id="sxAg">${ops.map(([v,n])=>`<option value="${v}" ${v===cur?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="f"><label for="sxAn">Notas</label><textarea id="sxAn" rows="2" placeholder="Opcional">${esc(a.notas||'')}</textarea></div>
+  <div class="actions" style="justify-content:space-between">${id?`<button class="btn" style="color:var(--rd)" onclick="SX.agDel('${id}')">Borrar</button>`:'<span></span>'}<span style="display:flex;gap:10px"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" onclick="SX.agGo(this)">Guardar</button></span></div>`);
+}
+async function agGo(b){
+  const id=S.sheet&&S.sheet.id, t=U.$('#sxAti').value.trim(), f=U.$('#sxAf').value; if(!t) return toast('Escribí un título.'); if(!f) return toast('Elegí la fecha.');
+  const [rama,categoria]=(U.$('#sxAg').value||'|').split('|');
+  const row={titulo:t,fecha:f,hora:U.$('#sxAh').value||null,tipo:U.$('#sheet').querySelector('[name=sxAt]:checked').value,lugar:U.$('#sxAl').value.trim()||null,notas:U.$('#sxAn').value.trim()||null,rama:rama||null,categoria:categoria||null};
+  b.disabled=true;
+  try{ const q=id?Net.sb.from('sel_agenda').update(row).eq('id',id):Net.sb.from('sel_agenda').insert(Object.assign({asociacion_id:App.asoc.id,creado_por:App.perfil&&App.perfil.email},row));
+    const {data,error}=await q.select(); if(error) throw error; if(!data.length) throw new Error('permission');
+    S.ag=S.ag.filter(x=>x.id!==data[0].id).concat(data); App_close(); draw(); toast(id?'Guardado':'Agregado a la agenda'); }
+  catch(e){ b.disabled=false; fail(e); }
+}
+async function agDel(id){ const a=S.ag.find(x=>x.id===id); if(!a||!confirmar('¿Borrar "'+a.titulo+'"?')) return;
+  try{ const {error}=await Net.sb.from('sel_agenda').delete().eq('id',id); if(error) throw error; S.ag=S.ag.filter(x=>x.id!==id); App_close(); draw(); toast('Borrado'); }catch(e){ fail(e); } }
+
+const linkAsoc=()=>location.origin+location.pathname+'?'+({amhsc:'mendoza'}[App.asoc.id]||App.asoc.id);
+const alcance=x=>x.rol==='jugadora'?(()=>{ const j=S.jug.find(y=>y.id===x.jugador_id); return j?ramaN(j.rama)+' '+j.categoria:'—'; })():x.categoria?ramaN(x.rama)+' '+x.categoria:'Todos los seleccionados';
+function accesos(tabs){
+  const L=S.roles.slice().sort((a,b)=>((b.activo!==false)-(a.activo!==false))||(['admin','hc','entrenador','pf','jugadora'].indexOf(a.rol)-['admin','hc','entrenador','pf','jugadora'].indexOf(b.rol))||a.nombre.localeCompare(b.nombre));
+  const row=x=>`<div class="sx-row sx-click" onclick="SX.acEdit('${esc(x.email)}')"><span class="sx-av">${ini(x.nombre)}</span><div class="t"><b>${esc(x.nombre)}</b><div>${esc(x.email)}</div></div>
+    <div class="sx-acc"><span class="sx-pill ${(x.activo!==false)?'b':'g'}">${ROLES[x.rol]||x.rol}</span><small>${(x.activo!==false)?esc(alcance(x)):'Dado de baja'}</small></div></div>`;
+  const staff=L.filter(x=>x.rol!=='jugadora'), jug=L.filter(x=>x.rol==='jugadora');
+  return `<div class="sx-top"><div><h2>Accesos</h2><p>Quién entra a Seleccionados y qué ve cada uno</p></div><div class="sx-sp"></div>${tabs}</div>
+  <div class="sx-grid"><div><div class="sx-card"><div class="sx-h" style="margin-top:0"><h3 style="margin:0">Cuerpo técnico</h3><small>${U.plural(staff.filter(x=>x.activo!==false).length,'activo','activos')}</small><button class="sx-btn p sm" onclick="SX.acEdit()">+ Sumar persona</button></div>${staff.map(row).join('')}</div></div>
+  <div><div class="sx-card"><h3>Jugadoras y jugadores</h3><div class="s">Con usuario para avisar si no van</div>${jug.map(row).join('')||'<div class="s" style="margin:0">Todavía nadie</div>'}</div>
+  <div class="sx-card"><h3>Link de ingreso</h3><div class="s">Es el que mandás para entrar</div><div class="sx-link">${esc(linkAsoc())}</div></div></div></div>`;
+}
+function acEdit(email){
+  const x=email?S.roles.find(r=>r.email===email):{rol:'entrenador',rama:S.r,categoria:S.c,activo:true};
+  if(!x) return;
+  const soyYo=email&&email===R().email, roles=[...(R().rol==='admin'?['admin']:[]),'hc','entrenador','pf','jugadora'].filter(r=>x.rol==='admin'||r!=='admin'||R().rol==='admin');
+  const grupos=RAMAS.flatMap(([r])=>CATS.map(c=>[r+'|'+c,ramaN(r)+' '+c]));
+  const jugs=S.jug.filter(j=>j.estado!=='Cortado').sort((a,b)=>(a.rama+a.categoria+a.nombre).localeCompare(b.rama+b.categoria+b.nombre));
+  S.sheet={t:'acc',email};
+  openS(`<h2>${email?esc(x.nombre):'Sumar persona'}</h2><p class="sub3">${email?'Cambiá su rol o lo que ve':'Le creás el usuario y la clave para que entre'}</p>
+  <div class="f"><label for="sxCn">Nombre</label><input id="sxCn" value="${esc(x.nombre||'')}" placeholder="Nombre y apellido"></div>
+  <div class="f"><label for="sxCm">Mail</label><input id="sxCm" type="email" value="${esc(x.email||'')}" ${email?'readonly':''} placeholder="nombre@mail.com" autocapitalize="none"></div>
+  <div class="pair"><div class="f"><label for="sxCr">Rol</label><select id="sxCr" onchange="SX.acRol()" ${soyYo?'disabled':''}>${roles.map(r=>`<option value="${r}" ${x.rol===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></div>
+  <div class="f"><label for="sxCt">Teléfono</label><input id="sxCt" type="tel" value="${esc(x.telefono||'')}" placeholder="Opcional"></div></div>
+  <div class="f" id="sxCgW"><label for="sxCg">Seleccionado que ve</label><select id="sxCg">${grupos.map(([v,n])=>`<option value="${v}" ${v===x.rama+'|'+x.categoria?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="f" id="sxCjW"><label for="sxCj">Jugadora o jugador</label><select id="sxCj">${jugs.map(j=>`<option value="${j.id}" ${j.id===x.jugador_id?'selected':''}>${esc(j.nombre)} · ${ramaN(j.rama)} ${j.categoria}</option>`).join('')}</select></div>
+  <div class="f"><label for="sxCk">${email?'Clave nueva':'Clave para entrar'}</label><input id="sxCk" type="text" autocomplete="off" autocapitalize="none" placeholder="${email?'Dejala vacía para no cambiarla':'Mínimo 4 caracteres'}"></div>
+  <div class="actions" style="justify-content:space-between">${email&&!soyYo?`<button class="btn" style="color:${(x.activo!==false)?'var(--rd)':'var(--ok)'}" onclick="SX.acBaja(${(x.activo!==false)?0:1})">${(x.activo!==false)?'Dar de baja':'Reactivar'}</button>`:'<span></span>'}<span style="display:flex;gap:10px"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" onclick="SX.acGo(this)">Guardar</button></span></div>`);
+  acRol();
+}
+function acRol(){ const r=U.$('#sxCr').value; U.$('#sxCgW').style.display=['entrenador','pf'].includes(r)?'':'none'; U.$('#sxCjW').style.display=r==='jugadora'?'':'none'; }
+async function acGo(b){
+  const email=(S.sheet&&S.sheet.email)||U.$('#sxCm').value.trim().toLowerCase(), rol=U.$('#sxCr').value, [rama,categoria]=U.$('#sxCg').value.split('|'), clave=U.$('#sxCk').value.trim(), nombre=U.$('#sxCn').value.trim();
+  if(!nombre) return toast('Escribí el nombre.'); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Revisá el mail.');
+  if(!S.sheet.email&&clave.length<4) return toast('Poné una clave de al menos 4 caracteres.');
+  b.disabled=true;
+  try{ const {error}=await Net.sb.rpc('sel_guardar_acceso',{p_email:email,p_nombre:nombre,p_rol:rol,p_rama:rama||null,p_categoria:categoria||null,p_jugador:rol==='jugadora'?U.$('#sxCj').value:null,p_telefono:U.$('#sxCt').value.trim()||null,p_clave:clave||null});
+    if(error) throw error; S.roles=await all('sel_roles'); draw();
+    if(clave) acListo(nombre,email,clave,U.$('#sxCt').value.trim()); else { App_close(); toast('Guardado'); } }
+  catch(e){ b.disabled=false; fail(e); }
+}
+function acListo(nombre,email,clave,tel){
+  const txt=`Hola ${nombre.split(' ')[0]}! Ya tenés acceso a Seleccionados de ${App.asoc.nombre}.\n${linkAsoc()}\nUsuario: ${email}\nClave: ${clave}`;
+  S.sheet={t:'acok'};
+  openS(`<h2>Acceso listo</h2><p class="sub3">Mandale estos datos por WhatsApp</p><pre class="sx-wa">${esc(txt)}</pre>
+  <div class="actions"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" style="background:#1f9d55" target="_blank" rel="noopener" href="https://wa.me/${String(tel||'').replace(/\D/g,'')}?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a></div>`);
+}
+async function acBaja(act){
+  const email=S.sheet&&S.sheet.email, x=S.roles.find(r=>r.email===email); if(!x) return;
+  if(!act&&!confirmar('¿Dar de baja a '+x.nombre+'? Deja de poder entrar.')) return;
+  try{ const {error}=await Net.sb.rpc('sel_baja_acceso',{p_email:email,p_activo:!!act}); if(error) throw error; S.roles=await all('sel_roles'); App_close(); draw(); toast(act?'Reactivado':'Dado de baja'); }
+  catch(e){ fail(e); }
+}
+
 /* ---------- reiniciar demo (solo admin) ---------- */
 function reiniciar(){
   openS(`<h2>Reiniciar demo</h2><p class="sub3">Borra todo lo que se cargó en Seleccionados de ${esc(App.asoc.nombre)} y vuelve a poner los datos de ejemplo. No se puede deshacer.</p>
@@ -438,7 +578,7 @@ async function reiniciarGo(b){
 let _rt=null;
 function enVivo(){
   const re=()=>{ clearTimeout(_rt); _rt=setTimeout(async()=>{ try{ await cargar(); if(!U.$('#scrim').classList.contains('open')) draw(); else refreshSheet(); }catch(e){} },700); };
-  S.unsub=['sel_jugadores','sel_entrenamientos','sel_asistencia'].map(t=>App.DB.subscribe(t,re));
+  S.unsub=['sel_jugadores','sel_entrenamientos','sel_asistencia','sel_agenda','sel_roles'].map(t=>App.DB.subscribe(t,re));
 }
 
 window.App_close=()=>{ App.closeSheet(); S.sheet=null; };
@@ -448,6 +588,7 @@ window.SX={go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
   perfil,asis,mk,crear,crearGo,suspender,suspGo,reactivar,
   ct(id,v){ const M=S.cortes[S.r+S.c]=S.cortes[S.r+S.c]||{}; if(v) M[id]=1; else delete M[id]; draw(); },
+  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,acEdit,acRol,acGo,acBaja,secciones,seccGo,
   ctGo,volver,novoy,voy,alta,altaGo,subir,subirGo,ev,estado,doc,obs,esq:esqSet,pos,baja,tests,testsGo,lesion,lesionGo,alta_med:altaMed,reiniciar,reiniciarGo};
 
 /* ---------- registro ---------- */
@@ -462,7 +603,7 @@ App.register({
     root.innerHTML='<p class="empty" style="text-align:center;padding:40px 0">Cargando…</p>';
     try{ await cargar(); }catch(e){ root.innerHTML=`<div class="soon"><h2>No pude cargar Seleccionados</h2><p>${esc(App.errMsg(e))}</p></div>`; return; }
     if(!S.rol){ root.innerHTML='<div class="soon"><h2>Seleccionados</h2><p>Tu usuario todavía no tiene un rol en Seleccionados. Pedile al Head Coach que lo configure.</p></div>'; return; }
-    app.menuExtras=R().rol==='admin'?[{label:'Reiniciar demo',run:reiniciar}]:[];
+    app.menuExtras=R().rol==='admin'?[{label:'Secciones',run:secciones},{label:'Reiniciar demo',run:reiniciar}]:[];
     app.renderShell();
     draw(); enVivo();
   },
