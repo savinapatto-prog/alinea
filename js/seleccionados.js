@@ -618,6 +618,59 @@ function agCard(a,min){ const c=agCol[a.tipo]||agCol.Otro;
    <div class="sx-aeh"><span class="sx-aet">${a.hora?hm(a.hora):'Todo el día'}</span><span class="sx-aek">${a.tipo}</span></div>
    <b>${esc(a.titulo)}</b>${a.lugar?`<span class="sx-ael">📍 ${esc(a.lugar)}</span>`:''}<span class="sx-ael">👥 ${esc(a.quien)}</span>${!min&&a.notas?`<span class="sx-ael">📝 ${esc(a.notas)}</span>`:''}
    <a class="sx-aewa" target="_blank" rel="noopener" href="${waAg(a)}" onclick="event.stopPropagation()" aria-label="Mandar por WhatsApp">${WA_IC}<span>WhatsApp</span></a></div>`; }
+/* ---------- placa de la agenda (imagen para WhatsApp) ---------- */
+function rrect(x,X,Y,W,H,r){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+W,Y,X+W,Y+H,r); x.arcTo(X+W,Y+H,X,Y+H,r); x.arcTo(X,Y+H,X,Y,r); x.arcTo(X,Y,X+W,Y,r); x.closePath(); }
+function corta(x,t,w){ t=String(t||''); if(x.measureText(t).width<=w) return t; while(t.length>1&&x.measureText(t+'…').width>w) t=t.slice(0,-1); return t+'…'; }
+const cargaImg=src=>new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; });
+async function placaAgenda(){
+  const [r0,r1]=agRango(), mes=S.agV==='mes', L=agendaItems().filter(a=>a.fecha>=r0&&a.fecha<=r1);
+  const by={}; L.forEach(a=>(by[a.fecha]=by[a.fecha]||[]).push(a)); const dias=Object.keys(by).sort();
+  const cs=getComputedStyle(document.documentElement), c1=cs.getPropertyValue('--n1').trim()||'#12263F', c2=cs.getPropertyValue('--n2').trim()||'#1C3A5E', c3=cs.getPropertyValue('--n3').trim()||'#2F5A86';
+  const F='Outfit, system-ui, -apple-system, sans-serif'; try{ await document.fonts.load('700 40px Outfit'); await document.fonts.load('500 30px Outfit'); }catch(e){}
+  const W=1080, P=56, HH=330, n=L.length, EH=n>12?92:122, DH=72, GAP=14;
+  let H=HH+40+dias.length*(DH+10)+n*(EH+GAP)+(n?0:160)+150; H=Math.max(H,1350);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  x.fillStyle='#f3f4f8'; x.fillRect(0,0,W,H);
+  const g=x.createLinearGradient(0,0,W,HH); g.addColorStop(0,c1); g.addColorStop(.55,c2); g.addColorStop(1,c3); x.fillStyle=g; x.fillRect(0,0,W,HH);
+  x.globalAlpha=.08; x.strokeStyle='#fff'; x.lineWidth=2; for(let i=-H;i<W;i+=70){ x.beginPath(); x.moveTo(i,HH); x.lineTo(i+HH*.9,0); x.stroke(); } x.globalAlpha=1;
+  const esc_=await cargaImg(App.asoc.escudo_url);
+  let tx=P; if(esc_){ const s_=170, k=Math.min(s_/esc_.width,s_/esc_.height); x.drawImage(esc_,P,(HH-esc_.height*k)/2,esc_.width*k,esc_.height*k); tx=P+s_+34; }
+  x.fillStyle='rgba(255,255,255,.85)'; x.font=`700 28px ${F}`; x.fillText(((App.asoc.sigla||'')+' · '+(App.asoc.ciudad||'')).toUpperCase()+' · SELECCIONADOS',tx,118);
+  x.fillStyle='#fff'; x.font=`800 64px ${F}`; x.fillText(mes?'Agenda de '+U.MESES[U.fromIso(r0).getMonth()]:'Agenda de la semana',tx,192);
+  x.font=`500 34px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(mes?String(U.fromIso(r0).getFullYear()):`Del ${fCorta(r0)} al ${fCorta(r1)}`,tx,244);
+  let y=HH+40;
+  if(!n){ x.fillStyle='#8a93a6'; x.font=`600 38px ${F}`; x.textAlign='center'; x.fillText('No hay nada agendado',W/2,y+90); x.textAlign='left'; y+=160; }
+  for(const k of dias){ const d=U.fromIso(k);
+    x.fillStyle=c2; x.font=`800 34px ${F}`; x.fillText(U.cap(U.DIAS_L[d.getDay()])+' '+d.getDate()+'/'+(d.getMonth()+1),P,y+44);
+    x.fillStyle='rgba(0,0,0,.08)'; const tw=x.measureText(U.cap(U.DIAS_L[d.getDay()])+' '+d.getDate()+'/'+(d.getMonth()+1)).width; x.fillRect(P+tw+20,y+33,W-P*2-tw-20,2);
+    y+=DH+10;
+    for(const a of by[k]){ const c=agCol[a.tipo]||agCol.Otro;
+      x.save(); x.shadowColor='rgba(15,25,50,.08)'; x.shadowBlur=18; x.shadowOffsetY=4; x.fillStyle='#fff'; rrect(x,P,y,W-P*2,EH,22); x.fill(); x.restore();
+      x.save(); rrect(x,P,y,W-P*2,EH,22); x.clip(); x.fillStyle=c[1]; x.fillRect(P,y,12,EH); x.restore();
+      const hx=P+40; x.fillStyle=c[1]; x.font=`800 ${EH>100?40:34}px ${F}`; x.fillText(a.hora?hm(a.hora):'—',hx,y+(EH>100?58:52));
+      const bx=hx+150; x.fillStyle='#14213d'; x.font=`700 ${EH>100?34:30}px ${F}`; x.fillText(corta(x,a.titulo,W-P*2-(bx-P)-190),bx,y+(EH>100?54:44));
+      x.fillStyle='#5b6478'; x.font=`500 ${EH>100?26:23}px ${F}`; x.fillText(corta(x,[a.lugar,a.quien].filter(Boolean).join('  ·  '),W-P*2-(bx-P)-30),bx,y+(EH>100?94:76));
+      x.font=`700 22px ${F}`; const tt=a.tipo.toUpperCase(), tw2=x.measureText(tt).width+30; x.fillStyle=c[0]; rrect(x,W-P-tw2-24,y+22,tw2,40,20); x.fill(); x.fillStyle=c[1]; x.fillText(tt,W-P-tw2-24+15,y+50);
+      y+=EH+GAP; }
+    y+=6; }
+  x.fillStyle='#9aa1b1'; x.font=`600 24px ${F}`; x.textAlign='center'; x.fillText((App.asoc.nombre||'')+' · hecho con Alinea',W/2,H-56); x.textAlign='left';
+  return cv;
+}
+async function agPlaca(){
+  openS(`<h2>Mandar ${S.agV==='mes'?'el mes':'la semana'}</h2><p class="sub3">Armando la imagen…</p>`);
+  let cv; try{ cv=await placaAgenda(); }catch(e){ return fail(e); }
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png')), nom=`agenda-${S.agV==='mes'?'mes':'semana'}-${agRango()[0]}.png`;
+  S._placa=new File([blob],nom,{type:'image/png'}); const url=URL.createObjectURL(blob); S._placaUrl=url;
+  const comp=!!(navigator.canShare&&navigator.canShare({files:[S._placa]}));
+  openS(`<h2>Mandar ${S.agV==='mes'?'el mes':'la semana'}</h2><p class="sub3">${comp?'Tocá "Compartir" y elegí WhatsApp.':'Descargá la imagen y adjuntala en WhatsApp (o arrastrala a WhatsApp Web).'}</p>
+   <img class="sx-placa" src="${url}" alt="Agenda en imagen">
+   <div class="actions" style="flex-wrap:wrap;gap:10px;justify-content:flex-end">
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waPerTxt())}">Mandar como texto</a>
+    ${comp?'':`<a class="btn" href="${url}" download="${nom}">Descargar imagen</a>`}
+    ${comp?'<button class="btn primary sx-wap" onclick="SX.agCompartir()">Compartir</button>':`<a class="btn primary sx-wap" target="_blank" rel="noopener" href="https://web.whatsapp.com/" onclick="SX.agBajar()">Descargar y abrir WhatsApp</a>`}</div>`,true);
+}
+async function agCompartir(){ try{ await navigator.share({files:[S._placa]}); }catch(e){ if(e&&e.name!=='AbortError') toast('No se pudo compartir. Probá con "Descargar".'); } }
+function agBajar(){ const a=document.createElement('a'); a.href=S._placaUrl; a.download=S._placa.name; document.body.appendChild(a); a.click(); a.remove(); }
 function agenda(tabs){
   const h=hoy(), V=S.agV||'semana', F=S.agF||h, [r0,r1]=agRango(), all=agendaItems(), en=all.filter(a=>a.fecha>=r0&&a.fecha<=r1);
   const dia=k=>en.filter(a=>a.fecha===k);
@@ -642,7 +695,7 @@ function agenda(tabs){
   <div class="sx-card sx-agc">
    <div class="sx-agbar"><div class="sx-seg" role="group" aria-label="Vista"><button aria-pressed="${V==='semana'}" onclick="SX.agV('semana')">Semana</button><button aria-pressed="${V==='mes'}" onclick="SX.agV('mes')">Mes</button></div>
     <div class="sx-agnav"><button class="sx-btn sm" onclick="SX.agMov(-1)" aria-label="Anterior">‹</button><b>${titulo}</b><button class="sx-btn sm" onclick="SX.agMov(1)" aria-label="Siguiente">›</button>${F!==h&&!(h>=r0&&h<=r1)?'<button class="sx-btn sm" onclick="SX.agHoy()">Hoy</button>':''}</div>
-    <div class="sx-sp"></div><a class="sx-wabtn sx-wabig" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waPerTxt())}">${WA_IC} Mandar ${V==='mes'?'el mes':'la semana'}</a><button class="sx-btn p sm" onclick="SX.agEdit()">+ Nuevo</button></div>
+    <div class="sx-sp"></div><button class="sx-wabtn sx-wabig" onclick="SX.agPlaca()">${WA_IC} Mandar ${V==='mes'?'el mes':'la semana'}</button><button class="sx-btn p sm" onclick="SX.agEdit()">+ Nuevo</button></div>
    <div class="sx-agley">${['Reunión','Viaje','Partido','Concentración','Otro'].map(t=>`<span style="--ev:${agCol[t][1]}"><i></i>${t}</span>`).join('')}<span class="sx-agcnt">${en.length?en.length+' en '+(V==='mes'?'el mes':'la semana'):'Nada agendado'}</span></div>
    ${cuerpo}</div>`;
 }
@@ -756,7 +809,7 @@ window.SX={go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
   perfil,asis,mk,crear,crearGo,suspender,suspGo,reactivar,
   ct(id,v){ const M=S.cortes[S.r+S.c]=S.cortes[S.r+S.c]||{}; if(v) M[id]=1; else delete M[id]; draw(); },
-  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,agV(v){ S.agV=v; draw(); },agMov(n){ const f=U.fromIso(S.agF||hoy()); S.agF=U.iso(S.agV==='mes'?new Date(f.getFullYear(),f.getMonth()+n,1):U.addDays(f,7*n)); S.agD=null; draw(); },agHoy(){ S.agF=hoy(); S.agD=null; draw(); },agDia(k){ S.agD=k; draw(); },stEdit,stGo,stDel,stAlta,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
+  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,agPlaca,agCompartir,agBajar,agV(v){ S.agV=v; draw(); },agMov(n){ const f=U.fromIso(S.agF||hoy()); S.agF=U.iso(S.agV==='mes'?new Date(f.getFullYear(),f.getMonth()+n,1):U.addDays(f,7*n)); S.agD=null; draw(); },agHoy(){ S.agF=hoy(); S.agD=null; draw(); },agDia(k){ S.agD=k; draw(); },stEdit,stGo,stDel,stAlta,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
   ctGo,volver,novoy,voy,alta,altaGo,subir,subirGo,ev,estado,doc,obs,esq:esqSet,pos,baja,tests,testsGo,lesion,lesionGo,alta_med:altaMed,reiniciar,reiniciarGo};
 
 /* ---------- registro ---------- */
