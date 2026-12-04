@@ -11,7 +11,7 @@
 .sx-sp{flex:1}
 .sx-filt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 18px}
 .sx-seg{display:inline-flex;background:#fff;border-radius:999px;padding:4px;box-shadow:0 0 0 1px var(--line)}
-.sx-seg button{border:0;background:transparent;color:var(--muted);padding:7px 16px;border-radius:999px;font-weight:600;font-size:14.5px}
+.sx-seg button{white-space:nowrap;border:0;background:transparent;color:var(--muted);padding:7px 16px;border-radius:999px;font-weight:600;font-size:14.5px}
 .sx-seg button[aria-pressed="true"]{background:var(--n2);color:#fff}
 .sx-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
 .sx-chips::-webkit-scrollbar{display:none}
@@ -139,6 +139,8 @@
   .sx-it{font-size:10px;padding:2px 4px}
   .sx-cal{gap:3px}
   .sx-tests{grid-template-columns:1fr 1fr}
+  .sx-kpi{padding:12px}.sx-kpi b{font-size:24px}.sx-kpi span{font-size:12.5px;overflow-wrap:anywhere}
+  .sx-h{flex-wrap:wrap}
   .sx-ev{grid-template-columns:86px minmax(0,1fr) 42px}
   .sx-tbl td,.sx-tbl th{padding:9px 6px}
   .sx-tg{padding:6px 9px;font-size:13px}
