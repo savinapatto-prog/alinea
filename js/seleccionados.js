@@ -594,12 +594,15 @@ function clave(){
 async function claveGo(b){ const a=U.$('#sxP1').value, c=U.$('#sxP2').value;
   if(a.length<6) return toast('Tiene que tener al menos 6 caracteres.'); if(a!==c) return toast('Las dos no coinciden.');
   b.disabled=true; try{ const {error}=await Net.sb.auth.updateUser({password:a}); if(error) throw error; App_close(); toast('Contraseña cambiada'); }catch(e){ b.disabled=false; fail(e); } }
+const agSel=()=>S.agG&&S.agG.length?S.agG:null;
+const agFil=L=>{ const g=agSel(); return g?L.filter(a=>!a.grupos.length||a.grupos.some(x=>g.includes(x))):L; };
+const agSelTxt=()=>{ const g=agSel(); return g?g.map(k=>{ const [r,c]=k.split('|'); return grupoTxt(r,c); }).join(', '):''; };
 function agendaItems(){
   const visto=new Set();
   const conc=S.ent.filter(e=>e.tipo==='Concentración'&&!e.suspendido&&veGrupo(e.rama,e.categoria)).map(e=>{ const k=e.fecha+e.hora+e.lugar; const cats=S.ent.filter(x=>x.tipo==='Concentración'&&!x.suspendido&&x.fecha===e.fecha&&x.hora===e.hora&&x.lugar===e.lugar&&veGrupo(x.rama,x.categoria));
     if(visto.has(k)) return null; visto.add(k);
-    return {conc:1,fecha:e.fecha,hora:e.hora,tipo:'Concentración',titulo:'Concentración',lugar:e.lugar,quien:cats.length>2?'Varios seleccionados':cats.map(x=>grupoTxt(x.rama,x.categoria)).join(' y ')}; }).filter(Boolean);
-  return S.ag.map(a=>Object.assign({quien:grupoTxt(a.rama,a.categoria)},a)).concat(conc).sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
+    return {conc:1,grupos:cats.map(x=>x.rama+'|'+x.categoria),fecha:e.fecha,hora:e.hora,tipo:'Concentración',titulo:'Concentración',lugar:e.lugar,quien:cats.length>2?'Varios seleccionados':cats.map(x=>grupoTxt(x.rama,x.categoria)).join(' y ')}; }).filter(Boolean);
+  return S.ag.map(a=>Object.assign({quien:grupoTxt(a.rama,a.categoria),grupos:a.categoria?[a.rama+'|'+a.categoria]:[]},a)).concat(conc).sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
 }
 const diaLargo=f=>{ const d=U.fromIso(f); return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); };
 function waTxt(a){ return [`*${a.titulo}*${a.tipo!=='Otro'&&a.tipo!==a.titulo?' ('+a.tipo.toLowerCase()+')':''}`,`📅 ${diaLargo(a.fecha)}${a.hora?' · '+hm(a.hora)+' hs':''}`,a.lugar?`📍 ${a.lugar}`:'',`👥 ${a.quien||grupoTxt(a.rama,a.categoria)}`,a.notas?`📝 ${a.notas}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n'); }
@@ -608,11 +611,11 @@ const WA_IC='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
 const agRango=()=>{ const f=U.fromIso(S.agF||hoy());
   if((S.agV||'semana')==='mes'){ const p=new Date(f.getFullYear(),f.getMonth(),1), u=new Date(f.getFullYear(),f.getMonth()+1,0); return [U.iso(p),U.iso(u)]; }
   const m=U.mondayOf(f); return [U.iso(m),U.iso(U.addDays(m,6))]; };
-function waPerTxt(){ const [r0,r1]=agRango(), L=agendaItems().filter(a=>a.fecha>=r0&&a.fecha<=r1), mes=S.agV==='mes';
+function waPerTxt(){ const [r0,r1]=agRango(), L=agFil(agendaItems()).filter(a=>a.fecha>=r0&&a.fecha<=r1), mes=S.agV==='mes';
   const tit=mes?`*AGENDA DE ${U.MESES[U.fromIso(r0).getMonth()].toUpperCase()}*`:`*AGENDA DE LA SEMANA* (${fCorta(r0)} al ${fCorta(r1)})`;
   const by={}; L.forEach(a=>(by[a.fecha]=by[a.fecha]||[]).push(a));
   const dias=Object.keys(by).sort().map(k=>`\n📅 *${U.cap(diaLargo(k))}*\n`+by[k].map(a=>`• ${a.hora?hm(a.hora)+' hs · ':''}${a.titulo}${a.lugar?' · '+a.lugar:''}${a.quien&&a.quien!=='Todo el cuerpo técnico'?' ('+a.quien+')':''}`).join('\n'));
-  return [tit,...(dias.length?dias:['\nNo hay nada agendado.']),`\n— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].join('\n'); }
+  return [tit+(agSel()?'\n👥 '+agSelTxt():''),...(dias.length?dias:['\nNo hay nada agendado.']),`\n— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].join('\n'); }
 function agCard(a,min){ const c=agCol[a.tipo]||agCol.Otro;
   return `<div class="sx-ae ${a.conc?'':'sx-click'}${min?' min':''}" style="--ev:${c[1]};--evb:${c[0]}" ${a.conc?'':`onclick="SX.agEdit('${a.id}')"`}>
    <div class="sx-aeh"><span class="sx-aet">${a.hora?hm(a.hora):'Todo el día'}</span><span class="sx-aek">${a.tipo}</span></div>
@@ -623,7 +626,7 @@ function rrect(x,X,Y,W,H,r){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+W,Y,X+W,Y
 function corta(x,t,w){ t=String(t||''); if(x.measureText(t).width<=w) return t; while(t.length>1&&x.measureText(t+'…').width>w) t=t.slice(0,-1); return t+'…'; }
 const cargaImg=src=>new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; });
 async function placaAgenda(){
-  const [r0,r1]=agRango(), mes=S.agV==='mes', L=agendaItems().filter(a=>a.fecha>=r0&&a.fecha<=r1);
+  const [r0,r1]=agRango(), mes=S.agV==='mes', L=agFil(agendaItems()).filter(a=>a.fecha>=r0&&a.fecha<=r1);
   const by={}; L.forEach(a=>(by[a.fecha]=by[a.fecha]||[]).push(a)); const dias=Object.keys(by).sort();
   const cs=getComputedStyle(document.documentElement), c1=cs.getPropertyValue('--n1').trim()||'#12263F', c2=cs.getPropertyValue('--n2').trim()||'#1C3A5E', c3=cs.getPropertyValue('--n3').trim()||'#2F5A86';
   const F='Outfit, system-ui, -apple-system, sans-serif'; try{ await document.fonts.load('700 40px Outfit'); await document.fonts.load('500 30px Outfit'); }catch(e){}
@@ -637,7 +640,7 @@ async function placaAgenda(){
   let tx=P; if(esc_){ const s_=170, k=Math.min(s_/esc_.width,s_/esc_.height); x.drawImage(esc_,P,(HH-esc_.height*k)/2,esc_.width*k,esc_.height*k); tx=P+s_+34; }
   x.fillStyle='rgba(255,255,255,.85)'; x.font=`700 28px ${F}`; x.fillText(((App.asoc.sigla||'')+' · '+(App.asoc.ciudad||'')).toUpperCase()+' · SELECCIONADOS',tx,118);
   x.fillStyle='#fff'; x.font=`800 64px ${F}`; x.fillText(mes?'Agenda de '+U.MESES[U.fromIso(r0).getMonth()]:'Agenda de la semana',tx,192);
-  x.font=`500 34px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(mes?String(U.fromIso(r0).getFullYear()):`Del ${fCorta(r0)} al ${fCorta(r1)}`,tx,244);
+  x.font=`500 34px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(corta(x,(mes?String(U.fromIso(r0).getFullYear()):`Del ${fCorta(r0)} al ${fCorta(r1)}`)+(agSel()?'  ·  '+agSelTxt():''),W-tx-P),tx,244);
   let y=HH+40;
   if(!n){ x.fillStyle='#8a93a6'; x.font=`600 38px ${F}`; x.textAlign='center'; x.fillText('No hay nada agendado',W/2,y+90); x.textAlign='left'; y+=160; }
   for(const k of dias){ const d=U.fromIso(k);
@@ -672,7 +675,7 @@ async function agPlaca(){
 async function agCompartir(){ try{ await navigator.share({files:[S._placa]}); }catch(e){ if(e&&e.name!=='AbortError') toast('No se pudo compartir. Probá con "Descargar".'); } }
 function agBajar(){ const a=document.createElement('a'); a.href=S._placaUrl; a.download=S._placa.name; document.body.appendChild(a); a.click(); a.remove(); }
 function agenda(tabs){
-  const h=hoy(), V=S.agV||'semana', F=S.agF||h, [r0,r1]=agRango(), all=agendaItems(), en=all.filter(a=>a.fecha>=r0&&a.fecha<=r1);
+  const h=hoy(), V=S.agV||'semana', F=S.agF||h, [r0,r1]=agRango(), all=agFil(agendaItems()), en=all.filter(a=>a.fecha>=r0&&a.fecha<=r1);
   const dia=k=>en.filter(a=>a.fecha===k);
   const f0=U.fromIso(r0), titulo=V==='mes'?U.cap(U.MESES[f0.getMonth()])+' '+f0.getFullYear():`${fCorta(r0)} al ${fCorta(r1)}`;
   let cuerpo='';
@@ -696,6 +699,8 @@ function agenda(tabs){
    <div class="sx-agbar"><div class="sx-seg" role="group" aria-label="Vista"><button aria-pressed="${V==='semana'}" onclick="SX.agV('semana')">Semana</button><button aria-pressed="${V==='mes'}" onclick="SX.agV('mes')">Mes</button></div>
     <div class="sx-agnav"><button class="sx-btn sm" onclick="SX.agMov(-1)" aria-label="Anterior">‹</button><b>${titulo}</b><button class="sx-btn sm" onclick="SX.agMov(1)" aria-label="Siguiente">›</button>${F!==h&&!(h>=r0&&h<=r1)?'<button class="sx-btn sm" onclick="SX.agHoy()">Hoy</button>':''}</div>
     <div class="sx-sp"></div><button class="sx-wabtn sx-wabig" onclick="SX.agPlaca()">${WA_IC} Mandar ${V==='mes'?'el mes':'la semana'}</button><button class="sx-btn p sm" onclick="SX.agEdit()">+ Nuevo</button></div>
+   ${(()=>{ const G=ramasVisibles().flatMap(([r])=>catsVisibles(r).map(c=>[r+'|'+c,(ramasVisibles().length>1?ramaN(r)+' ':'')+c])); if(G.length<2) return ''; const g=agSel()||[];
+     return `<div class="sx-agfil"><span class="lbl">Categorías</span><div class="sx-chips" role="group" aria-label="Filtrar por categoría"><button class="sx-chip" aria-pressed="${!g.length}" onclick="SX.agG()">Todas</button>${G.map(([k,n])=>`<button class="sx-chip" aria-pressed="${g.includes(k)}" onclick="SX.agG('${k}')">${n}</button>`).join('')}</div></div>${g.length?'<p class="sx-note" style="margin:6px 0 0">Se muestran las de '+esc(agSelTxt())+' y lo que es para todo el cuerpo técnico. Lo que mandes por WhatsApp sale con este filtro.</p>':''}`; })()}
    <div class="sx-agley">${['Reunión','Viaje','Partido','Concentración','Otro'].map(t=>`<span style="--ev:${agCol[t][1]}"><i></i>${t}</span>`).join('')}<span class="sx-agcnt">${en.length?en.length+' en '+(V==='mes'?'el mes':'la semana'):'Nada agendado'}</span></div>
    ${cuerpo}</div>`;
 }
@@ -809,7 +814,7 @@ window.SX={go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
   perfil,asis,mk,crear,crearGo,suspender,suspGo,reactivar,
   ct(id,v){ const M=S.cortes[S.r+S.c]=S.cortes[S.r+S.c]||{}; if(v) M[id]=1; else delete M[id]; draw(); },
-  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,agPlaca,agCompartir,agBajar,agV(v){ S.agV=v; draw(); },agMov(n){ const f=U.fromIso(S.agF||hoy()); S.agF=U.iso(S.agV==='mes'?new Date(f.getFullYear(),f.getMonth()+n,1):U.addDays(f,7*n)); S.agD=null; draw(); },agHoy(){ S.agF=hoy(); S.agD=null; draw(); },agDia(k){ S.agD=k; draw(); },stEdit,stGo,stDel,stAlta,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
+  ctab(t){ S.ct=t; go('cuerpo'); },agEdit,agGo,agDel,agG(k){ if(!k){ S.agG=[]; } else { const g=(S.agG||[]).slice(), i=g.indexOf(k); i>=0?g.splice(i,1):g.push(k); S.agG=g; } draw(); },agPlaca,agCompartir,agBajar,agV(v){ S.agV=v; draw(); },agMov(n){ const f=U.fromIso(S.agF||hoy()); S.agF=U.iso(S.agV==='mes'?new Date(f.getFullYear(),f.getMonth()+n,1):U.addDays(f,7*n)); S.agD=null; draw(); },agHoy(){ S.agF=hoy(); S.agD=null; draw(); },agDia(k){ S.agD=k; draw(); },stEdit,stGo,stDel,stAlta,stFoto,stCert,stVerCert,stArch,titQuitar,verArch,stq(v){ S.stq=v; const L=U.$('#sxStL'); if(!L) return draw(); const pos=U.$('#sxStq').selectionStart; draw(); const i=U.$('#sxStq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(e){} } },miPerfil,clave,claveGo,stf(f){ S.stf=f; draw(); },acEdit,acRol,acGo,acBaja,secciones,seccGo,
   ctGo,volver,novoy,voy,alta,altaGo,subir,subirGo,ev,estado,doc,obs,esq:esqSet,pos,baja,tests,testsGo,lesion,lesionGo,alta_med:altaMed,reiniciar,reiniciarGo};
 
 /* ---------- registro ---------- */
