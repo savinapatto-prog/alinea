@@ -44,6 +44,7 @@ const fx=f=>{const d=U.fromIso(f);return{d:d.getDate(),m:U.MES3[d.getMonth()],w:
 const fCorta=f=>{const d=U.fromIso(f);return U.pad(d.getDate())+'/'+U.pad(d.getMonth()+1)};
 const diasEntre=(a,b)=>Math.round((U.fromIso(b)-U.fromIso(a))/864e5);
 const hm=t=>String(t||'').slice(0,5);
+const firmaWa=()=>`${String(App.asoc.sigla||App.asoc.nombre||'').replace(/\.$/,'')} ${App.asoc.ciudad||''}`.trim()+' · Seleccionados';
 const toast=m=>App.toast(m);
 const fail=e=>{ const m=(e&&e.message)||String(e); toast(/row-level|permission|permiso/i.test(m)?'No tenés permiso para cambiar esto.':/preparador/i.test(m)?m:/fetch|network/i.test(m)?'Sin conexión. Probá de nuevo.':m); };
 
@@ -357,11 +358,11 @@ async function crearGo(b){
 }
 function crWa(c,data){
   if(c.tipo==='Concentración'){ const cats=[...new Set(data.map(e=>e.categoria))], by={}; data.forEach(e=>{ const L=by[e.fecha]=by[e.fecha]||[]; if(!L.includes(hm(e.hora))) L.push(hm(e.hora)); }); const fs=Object.keys(by).sort();
-    return [`*SELECCIÓN ${(App.asoc.ciudad||'').toUpperCase()} ${ramaN(S.r).toUpperCase()} ${cats.join(' / ').toUpperCase()}*`,`Concentración del ${U.fmtDia(fs[0])} al ${U.fmtDia(fs[fs.length-1])}`,data[0].lugar?`📍 ${data[0].lugar}`:'','',...fs.map(f=>`📅 ${U.cap(U.fmtDia(f))}: ${by[f].sort().join(' y ')} hs`),data[0].descripcion?`\n📝 ${data[0].descripcion}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(x=>x!==null&&x!==undefined).join('\n').replace(/\n{3,}/g,'\n\n'); } const fs=[...new Set(data.map(e=>e.fecha))].sort(), cats=[...new Set(data.map(e=>e.categoria))], e=data[0];
+    return [`*SELECCIÓN ${(App.asoc.ciudad||'').toUpperCase()} ${ramaN(S.r).toUpperCase()} ${cats.join(' / ').toUpperCase()}*`,`Concentración del ${U.fmtDia(fs[0])} al ${U.fmtDia(fs[fs.length-1])}`,data[0].lugar?`📍 ${data[0].lugar}`:'','',...fs.map(f=>`📅 ${U.cap(U.fmtDia(f))}: ${by[f].sort().join(' y ')} hs`),data[0].descripcion?`\n📝 ${data[0].descripcion}`:'',`\n${firmaWa()}`].filter(x=>x!==null&&x!==undefined).join('\n').replace(/\n{3,}/g,'\n\n'); } const fs=[...new Set(data.map(e=>e.fecha))].sort(), cats=[...new Set(data.map(e=>e.categoria))], e=data[0];
   return [`*SELECCIÓN ${(App.asoc.ciudad||'').toUpperCase()} ${ramaN(S.r).toUpperCase()} ${cats.join(' / ').toUpperCase()}*`,
     `${c.tipo==='Amistoso'?'Amistoso'+(e.rival?' vs. '+e.rival:''):c.tipo}${fs.length>1?'s':''}:`,
     ...fs.slice(0,12).map(f=>`📅 ${U.cap(U.fmtDia(f))} · ${hm(e.hora)} hs`),fs.length>12?`…y ${fs.length-12} más`:'',
-    e.lugar?`📍 ${e.lugar}`:'',e.descripcion?`📝 ${e.descripcion}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n'); }
+    e.lugar?`📍 ${e.lugar}`:'',e.descripcion?`📝 ${e.descripcion}`:'',`\n${firmaWa()}`].filter(Boolean).join('\n'); }
 const CRX={
   crSet(k,v){ const c=S.cr; c[k]=v; if(k==='fecha'&&c.cHasta&&c.cHasta<v) c.cHasta=U.iso(U.addDays(U.fromIso(v),2)); if(k==='fecha'){ const d=(U.fromIso(v).getDay()+6)%7; if(!c.rep) c.dias=[d]; if(c.hastaF&&c.hastaF<v) c.hastaF=''; } crUI(); },
   crTxt(k,v){ S.cr[k]=v; crResumen(); const L=U.$('#crUI'); if(k==='lugar'&&L) L.querySelectorAll('.sx-crc .sx-crb button').forEach(b=>{ if(b.getAttribute('onclick').includes("'lugar'")) b.setAttribute('aria-pressed',String(b.textContent===v)); }); },
@@ -371,7 +372,7 @@ const CRX={
   crCat(x){ const c=S.cr, i=c.cats.indexOf(x); i>=0?c.cats.splice(i,1):c.cats.push(x); crUI(); },
   crDia(i){ const c=S.cr, k=c.dias.indexOf(i); k>=0?c.dias.splice(k,1):c.dias.push(i); crUI(); }
 };
-function msgSusp(e,mot){ return `*SELECCIÓN ${(App.asoc.ciudad||'').toUpperCase()} ${ramaN(e.rama).toUpperCase()} ${e.categoria.toUpperCase()}*\nSe suspende ${e.tipo==='Concentración'?'la concentración':'el entrenamiento'} del ${U.fmtDia(e.fecha)} (${hm(e.hora)} hs) por ${mot.toLowerCase()}. Les avisamos la próxima fecha.`; }
+function msgSusp(e,mot){ return `*SELECCIÓN ${(App.asoc.ciudad||'').toUpperCase()} ${ramaN(e.rama).toUpperCase()} ${e.categoria.toUpperCase()}*\nSe suspende ${e.tipo==='Concentración'?'la concentración':'el entrenamiento'} del ${U.fmtDia(e.fecha)} (${hm(e.hora)} hs) por ${mot.toLowerCase()}. Les avisamos la próxima fecha.\n\n${firmaWa()}`; }
 function suspender(eid){
   const fs=entGrupo(S.r,S.c).filter(e=>e.fecha>=hoy()&&!e.suspendido);
   if(!fs.length) return toast('No hay entrenamientos próximos para suspender.');
@@ -691,7 +692,7 @@ function agendaItems(){
   return S.ag.map(a=>Object.assign({quien:grupoTxt(a.rama,a.categoria),grupos:a.categoria?[a.rama+'|'+a.categoria]:[]},a)).concat(conc).sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
 }
 const diaLargo=f=>{ const d=U.fromIso(f); return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); };
-function waTxt(a){ return [`*${a.titulo}*${a.tipo!=='Otro'&&a.tipo!==a.titulo?' ('+a.tipo.toLowerCase()+')':''}`,`📅 ${diaLargo(a.fecha)}${a.hora?' · '+hm(a.hora)+' hs':''}`,a.lugar?`📍 ${a.lugar}`:'',`👥 ${a.quien||grupoTxt(a.rama,a.categoria)}`,a.notas?`📝 ${a.notas}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n'); }
+function waTxt(a){ return [`*${a.titulo}*${a.tipo!=='Otro'&&a.tipo!==a.titulo?' ('+a.tipo.toLowerCase()+')':''}`,`📅 ${diaLargo(a.fecha)}${a.hora?' · '+hm(a.hora)+' hs':''}`,a.lugar?`📍 ${a.lugar}`:'',`👥 ${a.quien||grupoTxt(a.rama,a.categoria)}`,a.notas?`📝 ${a.notas}`:'',`\n${firmaWa()}`].filter(Boolean).join('\n'); }
 const waAg=a=>'https://api.whatsapp.com/send?text='+encodeURIComponent(waTxt(a));
 const WA_IC='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 const agRango=()=>{ const f=U.fromIso(S.agF||hoy());
@@ -701,7 +702,7 @@ function waPerTxt(){ const [r0,r1]=agRango(), L=agFil(agendaItems()).filter(a=>a
   const tit=mes?`*AGENDA DE ${U.MESES[U.fromIso(r0).getMonth()].toUpperCase()}*`:`*AGENDA DE LA SEMANA* (${fCorta(r0)} al ${fCorta(r1)})`;
   const by={}; L.forEach(a=>(by[a.fecha]=by[a.fecha]||[]).push(a));
   const dias=Object.keys(by).sort().map(k=>`\n📅 *${U.cap(diaLargo(k))}*\n`+by[k].map(a=>`• ${a.hora?hm(a.hora)+' hs · ':''}${a.titulo}${a.lugar?' · '+a.lugar:''}${a.quien&&a.quien!=='Todo el cuerpo técnico'?' ('+a.quien+')':''}`).join('\n'));
-  return [tit+(agSel()?'\n👥 '+agSelTxt():''),...(dias.length?dias:['\nNo hay nada agendado.']),`\n— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].join('\n'); }
+  return [tit+(agSel()?'\n👥 '+agSelTxt():''),...(dias.length?dias:['\nNo hay nada agendado.']),`\n${firmaWa()}`].join('\n'); }
 function agCard(a,min){ const c=agCol[a.tipo]||agCol.Otro;
   return `<div class="sx-ae ${a.conc?'':'sx-click'}${min?' min':''}" style="--ev:${c[1]};--evb:${c[0]}" ${a.conc?'':`onclick="SX.agEdit('${a.id}')"`}>
    <div class="sx-aeh"><span class="sx-aet">${a.hora?hm(a.hora):'Todo el día'}</span><span class="sx-aek">${a.tipo}</span></div>
@@ -937,7 +938,7 @@ async function cvPdf(d){
   return doc.output('blob');
 }
 const cvNom=d=>(d.titulo||'Convocatoria').replace(/[\\/:*?"<>|]/g,'').trim()+'.pdf';
-const cvWa=d=>[`*${d.titulo}*`,d.lugar?`📍 ${d.lugar}`:'',d.desde_f?`📅 ${U.cap(cvFH(d.desde_f,d.desde_h))}${d.hasta_f&&d.hasta_f!==d.desde_f?' al '+cvFH(d.hasta_f,d.hasta_h):''}`:'',`Te mandamos la convocatoria en PDF con ${ao(d.rama,'las convocadas','los convocados')} y toda la información.`,`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n');
+const cvWa=d=>[`*${d.titulo}*`,d.lugar?`📍 ${d.lugar}`:'',d.desde_f?`📅 ${U.cap(cvFH(d.desde_f,d.desde_h))}${d.hasta_f&&d.hasta_f!==d.desde_f?' al '+cvFH(d.hasta_f,d.hasta_h):''}`:'',`Te mandamos la convocatoria en PDF con ${ao(d.rama,'las convocadas','los convocados')} y toda la información.`,`\n${firmaWa()}`].filter(Boolean).join('\n');
 async function cvMandar(){
   const d=S.cvE; if(!d.jug.length) return toast('Elegí al menos '+ao(d.rama,'una jugadora','un jugador')+'.');
   openS(`<h2>Mandar convocatoria</h2><p class="sub3">Armando el PDF…</p>`);
@@ -1079,7 +1080,7 @@ async function acGo(b){
   catch(e){ b.disabled=false; fail(e); }
 }
 function acListo(nombre,email,clave,tel){
-  const txt=`Hola ${nombre.split(' ')[0]}! Ya tenés acceso a Seleccionados de ${App.asoc.nombre}.\n${linkAsoc()}\nUsuario: ${email}\nClave: ${clave}`;
+  const txt=`Hola ${nombre.split(' ')[0]}! Ya tenés acceso a Seleccionados de ${App.asoc.nombre}.\n${linkAsoc()}\nUsuario: ${email}\nClave: ${clave}\n\n${firmaWa()}`;
   S.sheet={t:'acok'};
   openS(`<h2>Acceso listo</h2><p class="sub3">Mandale estos datos por WhatsApp</p><pre class="sx-wa">${esc(txt)}</pre>
   <div class="actions"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" style="background:#1f9d55" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${String(tel||'').replace(/\D/g,'')}&text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a></div>`);
