@@ -93,7 +93,7 @@ const WA='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path 
 function waBtn(target,mine,other){
   const ln=x=>`• ${lbl(x)} – ${title(x)} (${C.AREAS[x.area].corto}) de ${x.desde} a ${x.hasta}`;
   const txt=`Hola! Te aviso desde Estadios ${App.asoc.sigla}: hay una superposición en ${mine.estadio}, ${U.fmtDia(mine.fecha)}.\n\n${ln(mine)}\n${ln(other)}\n\n¿Lo resolvemos?`;
-  return `<a class="wa" href="https://wa.me/${(C.AREAS[target].tel||'').replace(/\D/g,'')}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${WA}Avisar a ${esc(C.AREAS[target].corto)}</a>`;
+  return `<a class="wa" href="https://api.whatsapp.com/send?phone=${(C.AREAS[target].tel||'').replace(/\D/g,'')}&text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${WA}Avisar a ${esc(C.AREAS[target].corto)}</a>`;
 }
 
 /* ---------- estado ---------- */

@@ -352,7 +352,7 @@ async function crearGo(b){
   b.disabled=true;
   try{ const {data,error}=await Net.sb.from('sel_entrenamientos').insert(rows).select(); if(error) throw error; S.ent=S.ent.concat(data).sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora))); draw(); const c=S.cr, n=data.length, txt=crWa(c,data);
     openS(`<h2>¡Listo! ${c.tipo==='Concentración'?'Concentración creada':U.cap(U.plural(n,crNom(c.tipo,1),crNom(c.tipo,2)))}</h2><p class="sub3">Avisales por WhatsApp. Este es el mensaje:</p><div class="sx-wa">${esc(txt)}</div>
-    <div class="actions" style="margin-top:14px"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Mandar por WhatsApp</a></div>`); }
+    <div class="actions" style="margin-top:14px"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}">Mandar por WhatsApp</a></div>`); }
   catch(e){ b.disabled=false; fail(e); }
 }
 function crWa(c,data){
@@ -390,7 +390,7 @@ async function suspGo(b){
   b.disabled=true;
   try{ const {data,error}=await Net.sb.from('sel_entrenamientos').update({suspendido:true,motivo:m}).eq('id',e.id).select(); if(error) throw error; if(!data.length) throw new Error('permission');
     Object.assign(e,data[0]); App.closeSheet(); draw();
-    App.toast('Suspendido. Avisá por WhatsApp:',`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Abrir WhatsApp</a>`); }
+    App.toast('Suspendido. Avisá por WhatsApp:',`<a class="wa" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}">Abrir WhatsApp</a>`); }
   catch(err){ b.disabled=false; fail(err); }
 }
 async function reactivar(eid){
@@ -692,7 +692,7 @@ function agendaItems(){
 }
 const diaLargo=f=>{ const d=U.fromIso(f); return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); };
 function waTxt(a){ return [`*${a.titulo}*${a.tipo!=='Otro'&&a.tipo!==a.titulo?' ('+a.tipo.toLowerCase()+')':''}`,`📅 ${diaLargo(a.fecha)}${a.hora?' · '+hm(a.hora)+' hs':''}`,a.lugar?`📍 ${a.lugar}`:'',`👥 ${a.quien||grupoTxt(a.rama,a.categoria)}`,a.notas?`📝 ${a.notas}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n'); }
-const waAg=a=>'https://wa.me/?text='+encodeURIComponent(waTxt(a));
+const waAg=a=>'https://api.whatsapp.com/send?text='+encodeURIComponent(waTxt(a));
 const WA_IC='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 const agRango=()=>{ const f=U.fromIso(S.agF||hoy());
   if((S.agV||'semana')==='mes'){ const p=new Date(f.getFullYear(),f.getMonth(),1), u=new Date(f.getFullYear(),f.getMonth()+1,0); return [U.iso(p),U.iso(u)]; }
@@ -754,7 +754,7 @@ async function agPlaca(){
   openS(`<h2>Mandar ${S.agV==='mes'?'el mes':'la semana'}</h2><p class="sub3">${comp?'Tocá "Compartir" y elegí WhatsApp.':'Descargá la imagen y adjuntala en WhatsApp (o arrastrala a WhatsApp Web).'}</p>
    <img class="sx-placa" src="${url}" alt="Agenda en imagen">
    <div class="actions" style="flex-wrap:wrap;gap:10px;justify-content:flex-end">
-    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waPerTxt())}">Mandar como texto</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(waPerTxt())}">Mandar como texto</a>
     ${comp?'':`<a class="btn" href="${url}" download="${nom}">Descargar imagen</a>`}
     ${comp?'<button class="btn primary sx-wap" onclick="SX.agCompartir()">Compartir</button>':`<a class="btn primary sx-wap" target="_blank" rel="noopener" href="https://web.whatsapp.com/" onclick="SX.agBajar()">Descargar y abrir WhatsApp</a>`}</div>`,true);
 }
@@ -948,7 +948,7 @@ async function cvMandar(){
    <div class="sx-pdfok"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><div><b>${esc(f.name)}</b><span>${Math.max(1,Math.round(blob.size/1024))} KB · <a href="${url}" target="_blank" rel="noopener">Ver PDF</a></span></div></div>
    <div class="actions" style="flex-wrap:wrap;gap:10px;justify-content:flex-end">
     <a class="btn" href="${url}" download="${esc(f.name)}">Descargar</a>
-    ${comp?'<button class="btn primary" onclick="SX.cvCompartir()">Compartir</button>':`<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cvWa(d))}" onclick="SX.cvBajar()">Descargar y abrir WhatsApp</a>`}</div>`);
+    ${comp?'<button class="btn primary" onclick="SX.cvCompartir()">Compartir</button>':`<a class="btn primary" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(cvWa(d))}" onclick="SX.cvBajar()">Descargar y abrir WhatsApp</a>`}</div>`);
 }
 async function cvCompartir(){ try{ await navigator.share({files:[S._cvF],text:cvWa(S.cvE)}); }catch(e){ if(e&&e.name!=='AbortError') toast('No se pudo compartir. Probá con "Descargar".'); } }
 function cvBajar(){ const a=document.createElement('a'); a.href=S._cvU; a.download=S._cvF.name; document.body.appendChild(a); a.click(); a.remove(); }
@@ -1082,7 +1082,7 @@ function acListo(nombre,email,clave,tel){
   const txt=`Hola ${nombre.split(' ')[0]}! Ya tenés acceso a Seleccionados de ${App.asoc.nombre}.\n${linkAsoc()}\nUsuario: ${email}\nClave: ${clave}`;
   S.sheet={t:'acok'};
   openS(`<h2>Acceso listo</h2><p class="sub3">Mandale estos datos por WhatsApp</p><pre class="sx-wa">${esc(txt)}</pre>
-  <div class="actions"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" style="background:#1f9d55" target="_blank" rel="noopener" href="https://wa.me/${String(tel||'').replace(/\D/g,'')}?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a></div>`);
+  <div class="actions"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" style="background:#1f9d55" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${String(tel||'').replace(/\D/g,'')}&text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a></div>`);
 }
 async function acBaja(act){
   const email=S.sheet&&S.sheet.email, x=S.roles.find(r=>r.email===email); if(!x) return;
