@@ -1178,27 +1178,48 @@ function tnVista(){
   const cah=d.cah||'https://www.cahockey.org.ar/';
   const cuerpo={fixture:tnFixture,tabla:tnTablaV,rivales:tnRivales,lista:tnListaV,eval:tnEvalV}[T](x,d,ed);
   return `<div class="sx-top"><div><a class="sx-back" onclick="SX.tnCerrar()">‹ Torneos</a><h2>${esc(d.nombre||'Torneo')}</h2>
-   <p>${esc(grupoTxt(x.rama,x.categoria))}${d.sede?' · '+esc(d.sede):''}${d.desde?' · '+fCorta(d.desde)+(d.hasta&&d.hasta!==d.desde?' al '+fCorta(d.hasta):''):''}${r.g+r.e+r.p?` · <b>${r.g}G ${r.e}E ${r.p}P</b>`:''}</p></div><div class="sx-sp"></div>
+   <p>${esc(grupoTxt(x.rama,x.categoria))}${d.sede?' · '+esc(d.sede):''}${d.desde?' · '+fCorta(d.desde)+(d.hasta&&d.hasta!==d.desde?' al '+fCorta(d.hasta):''):''}</p></div><div class="sx-sp"></div>
    <span class="sx-tnsave" id="tnSave"></span>
    <a class="sx-btn sm" href="${esc(cah)}" target="_blank" rel="noopener" title="Abre la página de la CAH">Ver en la CAH ↗</a>${ed?'<button class="sx-btn sm" onclick="SX.tnDatos()">Datos del torneo</button>':''}</div>
   <div class="sx-chips sx-tntabs" role="tablist">${TNT.map(([k,n])=>`<button class="sx-chip" role="tab" aria-pressed="${T===k}" onclick="SX.tnTab('${k}')">${n}</button>`).join('')}</div>
   ${cuerpo}`;
 }
-function tnPartidoCard(x,d,p,ed){
-  const nos=tnNuestro(p), j=tnJugado(p), r=nos&&j?(()=>{ const a=+(p.loc==='yo'?p.gl:p.gv), b=+(p.loc==='yo'?p.gv:p.gl); return a>b?['G','ok']:a<b?['P','rd']:['E','g']; })():null;
-  const ne=nos?tnEvN(p):0;
-  return `<div class="sx-tnp${nos?' nos':''}" onclick="SX.tnPartido('${p.id}')">
-   <div class="sx-tnph"><b>${p.hora?hm(p.hora)+' hs':'—'}</b><span>${esc([p.cancha,p.zona].filter(Boolean).join(' · '))}</span>${r?`<span class="sx-pill ${r[1]}">${r[0]==='G'?'Ganado':r[0]==='P'?'Perdido':'Empate'}</span>`:''}</div>
-   <div class="sx-tnm"><span class="${p.loc==='yo'?'yo':''}">${esc(tnEq(d,p.loc))}</span><em>${j?`${esc(p.gl)} - ${esc(p.gv)}`:'vs.'}</em><span class="${p.vis==='yo'?'yo':''}">${esc(tnEq(d,p.vis))}</span></div>
-   ${nos?`<div class="sx-tnpa" onclick="event.stopPropagation()"><button class="sx-btn sm" onclick="SX.tnRivalVer('${tnRival(p)}')">Análisis del rival</button>${ed||ne?`<button class="sx-btn sm" onclick="SX.tnEvalP('${p.id}')">Evaluar${ne?' · '+ne:''}</button>`:''}<a class="sx-wabtn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,p))}">${WA_IC} ${j?'Resultado':'Avisar'}</a></div>`:''}</div>`;
+const tnGrupoF=p=>!p.zona||/zona|grupo|pool|fecha/i.test(p.zona);
+const tnOrdH=(a,b)=>String(a.fecha||'9').localeCompare(String(b.fecha||'9'))||(hm(a.hora)||'99').localeCompare(hm(b.hora)||'99');
+const tnRes3=p=>{ if(!tnNuestro(p)||!tnJugado(p)) return null; const a=+(p.loc==='yo'?p.gl:p.gv), b=+(p.loc==='yo'?p.gv:p.gl); return a>b?'g':a<b?'p':'e'; };
+const TNI={lupa:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',eval:'<path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/>'};
+const tnIco=k=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TNI[k]}</svg>`;
+function tnFila(x,d,p,ed){
+  const nos=tnNuestro(p), j=tnJugado(p), r=tnRes3(p), ne=nos?tnEvN(p):0;
+  // nuestro equipo siempre a la izquierda
+  const [A,B,ga,gb]=nos&&p.vis==='yo'?['yo',p.loc,p.gv,p.gl]:[p.loc,p.vis,p.gl,p.gv];
+  return `<div class="sx-tnf${nos?' nos':''}${r?' r'+r:''}" onclick="SX.tnPartido('${p.id}')">
+   <div class="sx-tnfh"><b>${p.hora?hm(p.hora):'A conf.'}</b><span>${esc(p.cancha||'')}</span></div>
+   <div class="sx-tnfm"><span class="a${A==='yo'?' yo':''}">${esc(tnEq(d,A))}</span><em class="${j?'j':''}">${j?`${esc(ga)}<i>-</i>${esc(gb)}`:'vs'}</em><span class="b${B==='yo'?' yo':''}">${esc(tnEq(d,B))}</span></div>
+   <div class="sx-tnfz">${p.zona?`<span class="sx-tnfase${tnGrupoF(p)?'':' cr'}">${esc(p.zona)}</span>`:''}${r?`<span class="sx-tnrs ${r}">${r==='g'?'Ganado':r==='p'?'Perdido':'Empate'}</span>`:''}</div>
+   <div class="sx-tnfa" onclick="event.stopPropagation()">${nos?`<button class="sx-ib" title="Análisis del rival" aria-label="Análisis del rival" onclick="SX.tnRivalVer('${tnRival(p)}')">${tnIco('lupa')}</button>
+    ${ed||ne?`<button class="sx-ib" title="Evaluar" aria-label="Evaluar" onclick="SX.tnEvalP('${p.id}')">${tnIco('eval')}${ne?`<small>${ne}</small>`:''}</button>`:''}
+    <a class="sx-ib wa" title="${j?'Mandar resultado':'Avisar'} por WhatsApp" aria-label="WhatsApp" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,p))}">${WA_IC}</a>`:''}</div></div>`;
+}
+function tnProx(x,d,ed){
+  const P=d.partidos.filter(tnNuestro).sort(tnOrdH), nx=P.find(p=>!tnJugado(p)), r=tnRecord(d);
+  const gf=P.filter(tnJugado).reduce((a,p)=>a+ +(p.loc==='yo'?p.gl:p.gv),0), gc=P.filter(tnJugado).reduce((a,p)=>a+ +(p.loc==='yo'?p.gv:p.gl),0);
+  const camp=`<div class="sx-tncamp"><div><b>${r.g}</b><span>Ganados</span></div><div><b>${r.e}</b><span>Empates</span></div><div><b>${r.p}</b><span>Perdidos</span></div><div><b>${gf}<i>:</i>${gc}</b><span>Goles</span></div></div>`;
+  if(!nx) return `<div class="sx-tnhero fin"><div class="sx-tnhi"><small>${P.length?'Torneo jugado':'Sin partidos cargados'}</small><h3>${P.length?'Campaña':'Cargá el fixture'}</h3></div>${camp}</div>`;
+  const dd=nx.fecha?diasEntre(hoy(),nx.fecha):null, cuando=dd==null?'':dd===0?'Hoy':dd===1?'Mañana':dd>1?'En '+dd+' días':'';
+  return `<div class="sx-tnhero"><div class="sx-tnhi"><small>Próximo partido${cuando?' · '+cuando:''}</small><h3>vs ${esc(tnEq(d,tnRival(nx)))}</h3>
+   <p>${esc([nx.fecha?U.cap(U.fmtDia(nx.fecha)):'Fecha a confirmar',nx.hora?hm(nx.hora)+' hs':'',nx.cancha,nx.zona].filter(Boolean).join(' · '))}</p>
+   <div class="sx-tnha"><button class="sx-btn sm" onclick="SX.tnRivalVer('${tnRival(nx)}')">${tnIco('lupa')} Análisis del rival</button><a class="sx-wabtn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,nx))}">${WA_IC} Avisar</a></div></div>${camp}</div>`;
 }
 function tnFixture(x,d,ed){
-  const solo=S.tnSolo!==false, P=d.partidos.filter(p=>!solo||tnNuestro(p)).sort(tnOrd), by={};
-  P.forEach(p=>(by[p.fecha||'']=by[p.fecha||'']||[]).push(p));
-  return `<div class="sx-card"><div class="sx-tnbar"><div class="sx-seg" role="group" aria-label="Partidos"><button aria-pressed="${solo}" onclick="SX.tnSolo(1)">Nuestros</button><button aria-pressed="${!solo}" onclick="SX.tnSolo(0)">Todos</button></div><div class="sx-sp"></div>
+  const solo=S.tnSolo!==false, P=d.partidos.filter(p=>!solo||tnNuestro(p)).sort(tnOrdH);
+  const sec=(L,tit)=>{ if(!L.length) return ''; const by={}; L.forEach(p=>(by[p.fecha||'']=by[p.fecha||'']||[]).push(p));
+    return `${tit?`<h4 class="sx-tnsec">${tit}</h4>`:''}${Object.keys(by).sort((a,b)=>(a||'9').localeCompare(b||'9')).map(f=>`<div class="sx-tnday"><div class="sx-tndh">${f?`<b>${esc(U.cap(U.DIAS_L[U.fromIso(f).getDay()]))}</b><span>${fCorta(f)}</span>`:'<b>Sin fecha</b>'}</div><div class="sx-tndl">${by[f].map(p=>tnFila(x,d,p,ed)).join('')}</div></div>`).join('')}`; };
+  const G=P.filter(tnGrupoF), C=P.filter(p=>!tnGrupoF(p)), dos=G.length&&C.length;
+  return `${tnProx(x,d,ed)}
+  <div class="sx-card"><div class="sx-tnbar"><div class="sx-seg" role="group" aria-label="Partidos"><button aria-pressed="${solo}" onclick="SX.tnSolo(1)">Nuestros</button><button aria-pressed="${!solo}" onclick="SX.tnSolo(0)">Todos</button></div><div class="sx-sp"></div>
    ${d.partidos.some(tnNuestro)?`<button class="sx-wabtn sx-wabig" onclick="SX.tnPlaca('fixture')">${WA_IC} Mandar fixture</button>`:''}${ed?'<button class="sx-btn sm" onclick="SX.tnImportar()">Importar fixture</button><button class="sx-btn p sm" onclick="SX.tnPartido()">+ Partido</button>':''}</div>
-   ${Object.keys(by).sort((a,b)=>(a||'9').localeCompare(b||'9')).map(f=>`<h4 class="sx-tnd">${f?esc(U.cap(U.fmtDia(f))):'Sin fecha'}</h4><div class="sx-tnps">${by[f].map(p=>tnPartidoCard(x,d,p,ed)).join('')}</div>`).join('')
-     ||`<div class="sx-empty">${d.partidos.length?'No hay partidos nuestros cargados. Tocá "Todos" para ver el resto.':'Todavía no hay partidos.'+(ed?' Importá el fixture desde un Excel o PDF, o cargalo a mano.':'')}</div>`}</div>`;
+   ${P.length?sec(G,dos?'Fase de grupos':'')+sec(C,dos?'Cruces y definición':''):`<div class="sx-empty">${d.partidos.length?'No hay partidos nuestros cargados. Tocá "Todos" para ver el resto.':'Todavía no hay partidos.'+(ed?' Importá el fixture desde un Excel o PDF, o cargalo a mano.':'')}</div>`}</div>`;
 }
 function tnTablaV(x,d){
   const Z=tnTabla(d);
@@ -1394,7 +1415,7 @@ function tnWaTabla(x,d){ return [tnCab(x),`🏆 *${d.nombre}* · Posiciones`,...
 async function tnPlacaCv(kind){
   const x=tnRow(), d=x.datos, cs=getComputedStyle(document.documentElement), c1=cs.getPropertyValue('--n1').trim()||'#12263F', c2=cs.getPropertyValue('--n2').trim()||'#1C3A5E', c3=cs.getPropertyValue('--n3').trim()||'#2F5A86';
   const F='Outfit, system-ui, -apple-system, sans-serif'; try{ await document.fonts.load('700 40px Outfit'); await document.fonts.load('500 30px Outfit'); }catch(e){}
-  const W=1080, P=56, HH=330, P_=d.partidos.filter(tnNuestro).sort(tnOrd), Z=tnTabla(d);
+  const W=1080, P=56, HH=330, P_=d.partidos.filter(tnNuestro).sort(tnOrdH), Z=tnTabla(d);
   const RH=132, TR=72; let H=kind==='fixture'?HH+50+P_.length*(RH+16)+150:HH+40+Z.reduce((a,[z,L])=>a+90+TR+L.length*TR,0)+150; H=Math.max(H,1350);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g_=cv.getContext('2d');
   g_.fillStyle='#f3f4f8'; g_.fillRect(0,0,W,H);
@@ -1411,10 +1432,10 @@ async function tnPlacaCv(kind){
       g_.save(); g_.shadowColor='rgba(15,25,50,.08)'; g_.shadowBlur=18; g_.shadowOffsetY=4; g_.fillStyle='#fff'; rrect(g_,P,y,W-P*2,RH,22); g_.fill(); g_.restore();
       g_.save(); rrect(g_,P,y,W-P*2,RH,22); g_.clip(); g_.fillStyle=c2; g_.fillRect(P,y,12,RH); g_.restore();
       g_.fillStyle='#5b6478'; g_.font=`600 24px ${F}`; g_.fillText(corta(g_,[p.fecha?tnFechaC(p.fecha):'A confirmar',p.hora&&hm(p.hora)+' hs',p.cancha,p.zona].filter(Boolean).join('  ·  '),W-P*2-60),P+40,y+44);
-      const L=tnEq(d,p.loc), V=tnEq(d,p.vis), mid=W/2, cy=y+98;
-      g_.font=`800 36px ${F}`; g_.fillStyle=p.loc==='yo'?c2:'#14213d'; g_.textAlign='right'; g_.fillText(corta(g_,L,mid-P-110),mid-70,cy);
-      g_.textAlign='center'; g_.fillStyle=j?'#14213d':'#8a93a6'; g_.font=`800 ${j?40:30}px ${F}`; g_.fillText(j?`${p.gl} - ${p.gv}`:'vs.',mid,cy);
-      g_.textAlign='left'; g_.font=`800 36px ${F}`; g_.fillStyle=p.vis==='yo'?c2:'#14213d'; g_.fillText(corta(g_,V,mid-P-110),mid+70,cy);
+      const sw=p.vis==='yo', L=tnEq(d,sw?'yo':p.loc), V=tnEq(d,sw?p.loc:p.vis), mid=W/2, cy=y+98;
+      g_.font=`800 36px ${F}`; g_.fillStyle=c2; g_.textAlign='right'; g_.fillText(corta(g_,L,mid-P-110),mid-70,cy);
+      g_.textAlign='center'; g_.fillStyle=j?'#14213d':'#8a93a6'; g_.font=`800 ${j?40:30}px ${F}`; g_.fillText(j?(sw?`${p.gv} - ${p.gl}`:`${p.gl} - ${p.gv}`):'vs.',mid,cy);
+      g_.textAlign='left'; g_.font=`800 36px ${F}`; g_.fillStyle='#14213d'; g_.fillText(corta(g_,V,mid-P-110),mid+70,cy);
       y+=RH+16; }
     if(!P_.length){ g_.fillStyle='#8a93a6'; g_.font=`600 38px ${F}`; g_.textAlign='center'; g_.fillText('No hay partidos cargados',W/2,y+90); g_.textAlign='left'; }
   } else {
