@@ -306,3 +306,18 @@ button.sx-wabig{border:0;cursor:pointer;font:inherit;font-weight:700}
 @media (max-width:1000px){.sx-cv{grid-template-columns:minmax(0,1fr)}.sx-cvp{position:static}.sx-paper{max-height:none}}
 .sx-cvta{width:100%;border:1.5px solid var(--line-2);border-radius:12px;padding:10px 12px;font:inherit;font-size:14.5px;line-height:1.5;resize:vertical}
 @media (max-width:640px){.sx-cvrow{flex-wrap:wrap;background:#f6f7fa;border-radius:12px;padding:6px}.sx-cvrow input:first-child{flex:1 1 calc(100% - 40px)!important}}
+
+/* ---------- editar seleccionados ---------- */
+.sx-gedit{margin-left:auto}
+.sx-grl{display:flex;flex-direction:column;gap:6px}
+.sx-gr{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line-2);border-radius:12px;padding:8px 10px;background:#fff}
+.sx-gr.off{background:#f6f7fa}.sx-gr.off input{color:var(--muted)}
+.sx-gr .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sx-gr input{border:0;border-bottom:1.5px dashed transparent;font:inherit;font-weight:700;font-size:15.5px;padding:2px 0;background:transparent;width:100%;min-width:0}
+.sx-gr input:hover,.sx-gr input:focus{border-bottom-color:var(--line-2);outline:none}
+.sx-gr small{color:var(--muted);font-size:12.5px}
+.sx-grord{display:flex;flex-direction:column;gap:2px}
+.sx-grord button{border:0;background:#f1f2f6;color:var(--muted);width:26px;height:20px;border-radius:6px;font-size:10px;line-height:1}
+.sx-grord button:disabled{opacity:.35}
+.sx-gradd{display:flex;gap:8px;margin-top:12px}
+.sx-gradd input{flex:1;min-width:0;border:1.5px solid var(--line-2);border-radius:10px;padding:9px 12px;font:inherit;font-size:15px}

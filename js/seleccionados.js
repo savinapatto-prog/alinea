@@ -10,7 +10,19 @@ const App=window.Alinea, U=App.U, esc=U.esc, Net=App.Net;
 
 // categorías: salen de los datos de cada asociación (Salta: Sub-12…Mayores; Mendoza: Sub-14…Mayor)
 const ORDEN=['Sub-10','Sub-12','Sub-14','Sub-15','Sub-16','Sub-17','Sub-18','Sub-19','Sub-21','Mayores','Mayor'];
-let CATS=['Sub-12','Sub-14','Sub-16','Sub-19','Mayores'];
+let GR={D:['Sub-12','Sub-14','Sub-16','Sub-19','Mayores'].map(c=>({c})),C:['Sub-12','Sub-14','Sub-16','Sub-19','Mayores'].map(c=>({c}))};
+const ordenCat=(a,b)=>((ORDEN.indexOf(a)+1)||99)-((ORDEN.indexOf(b)+1)||99)||a.localeCompare(b,'es',{numeric:true});
+const catsDe=r=>(GR[r]||[]).filter(x=>!x.oculto).map(x=>x.c);
+function armarGrupos(jug,ent){
+  const cfg=App.asoc&&App.asoc.sel_grupos, de=r=>jug.filter(j=>j.rama===r).map(j=>j.categoria).concat(ent.filter(e=>e.rama===r).map(e=>e.categoria));
+  const todas=[...new Set(RAMAS.flatMap(([r])=>de(r)))].sort(ordenCat);
+  RAMAS.forEach(([r])=>{
+    let L=cfg&&Array.isArray(cfg[r])?cfg[r].filter(x=>x&&x.c).map(x=>({c:x.c,oculto:!!x.oculto})):[];
+    const ya=new Set(L.map(x=>x.c)), base=cfg?[...new Set(de(r))].sort(ordenCat):(todas.length?todas:catsDe(r));
+    L=L.concat(base.filter(c=>!ya.has(c)).map(c=>({c})));
+    if(R().rama===r&&R().categoria&&!L.some(x=>x.c===R().categoria)) L.push({c:R().categoria});
+    GR[r]=L; });
+}
 const RAMAS=[['D','Damas'],['C','Caballeros']];
 const ESTADOS=['Seguimiento','Preselección','Seleccionado'];
 const PUESTO={D:['Arquera','Defensora','Volante','Delantera'],C:['Arquero','Defensor','Volante','Delantero']};
@@ -42,8 +54,8 @@ const esStaff=()=>['admin','hc','entrenador','pf'].includes(R().rol);
 const esHC=()=>['admin','hc'].includes(R().rol);
 const veGrupo=(r,c)=>esHC()||(['entrenador','pf'].includes(R().rol)&&(!R().rama||R().rama===r)&&(!R().categoria||R().categoria===c));
 const editaGrupo=(r,c)=>esHC()||(R().rol==='entrenador'&&(!R().rama||R().rama===r)&&(!R().categoria||R().categoria===c));
-const ramasVisibles=()=>RAMAS.filter(([k])=>CATS.some(c=>veGrupo(k,c)));
-const catsVisibles=r=>CATS.filter(c=>veGrupo(r,c));
+const ramasVisibles=()=>RAMAS.filter(([k])=>catsDe(k).some(c=>veGrupo(k,c)));
+const catsVisibles=r=>catsDe(r).filter(c=>veGrupo(r,c));
 const puedeTests=j=>esHC()||((R().rol==='pf'||R().rol==='entrenador')&&veGrupo(j.rama,j.categoria));
 
 /* ---------- datos ---------- */
@@ -59,9 +71,7 @@ async function cargar(){
   S.jug=jug.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
   S.ent=ent.sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
   S.asi=new Map(asi.map(a=>[a.entrenamiento_id+'|'+a.jugador_id,a.estado]));
-  const cs=[...new Set(jug.map(j=>j.categoria).concat(ent.map(e=>e.categoria)))];
-  if(R().categoria&&!cs.includes(R().categoria)) cs.push(R().categoria);
-  if(cs.length) CATS=cs.sort((a,b)=>((ORDEN.indexOf(a)+1)||99)-((ORDEN.indexOf(b)+1)||99)||a.localeCompare(b));
+  armarGrupos(jug,ent);
   // grupo por defecto según el rol
   if(!S.loaded){
     const rs=ramasVisibles(); if(rs.length&&!rs.some(x=>x[0]===S.r)) S.r=rs[0][0];
@@ -101,7 +111,7 @@ function filtros(){
   const rs=ramasVisibles(), cs=catsVisibles(S.r);
   const seg=rs.length>1?`<div class="sx-seg" role="group" aria-label="Rama">${rs.map(([k,n])=>`<button aria-pressed="${S.r===k}" onclick="SX.rama('${k}')">${n}</button>`).join('')}</div>`:`<span class="sx-pill b" style="font-size:14px;padding:7px 14px">${ramaN(S.r)}</span>`;
   const chips=cs.length>1?`<div class="sx-chips" role="group" aria-label="Seleccionado">${cs.map(c=>`<button class="sx-chip" aria-pressed="${S.c===c}" onclick="SX.cat('${c}')">${c}</button>`).join('')}</div>`:`<span class="sx-pill b" style="font-size:14px;padding:7px 14px">${S.c}</span>`;
-  return `<div class="sx-filt">${seg}${chips}</div>`;
+  return `<div class="sx-filt">${seg}${chips}${esHC()?'<button class="sx-btn sm sx-gedit" onclick="SX.grupos()" title="Crear o editar seleccionados">✎ Editar</button>':''}</div>`;
 }
 function draw(){
   if(!S.root) return;
@@ -140,8 +150,8 @@ function inicio(){
 /* ---------- panel del head coach ---------- */
 function panel(){
   const r=S.r, h=hoy(), m30=U.iso(U.addDays(new Date(),-30));
-  const por=CATS.map(c=>[c,prom(activos(r,c).map(j=>asisJug(j,m30))),activos(r,c).length]);
-  const todos=CATS.flatMap(c=>activos(r,c)), les=todos.filter(j=>j.lesion);
+  const por=catsDe(r).map(c=>[c,prom(activos(r,c).map(j=>asisJug(j,m30))),activos(r,c).length]);
+  const todos=catsDe(r).flatMap(c=>activos(r,c)), les=todos.filter(j=>j.lesion);
   const mes=h.slice(0,7), entMes=S.ent.filter(e=>e.rama===r&&e.categoria===S.c&&e.fecha.startsWith(mes)&&!e.suspendido&&e.tipo==='Entrenamiento').length;
   const lun=U.mondayOf(new Date()), sem=[3,2,1,0].map(k=>{const a=U.iso(U.addDays(lun,-7*k)),b=U.iso(U.addDays(lun,-7*k+6));
     const es=S.ent.filter(e=>e.rama===r&&e.fecha>=a&&e.fecha<=b&&!e.suspendido);
@@ -149,7 +159,7 @@ function panel(){
     return {a,b,ent:es.filter(e=>e.tipo==='Entrenamiento').length,con:new Set(es.filter(e=>e.tipo==='Concentración').map(e=>e.fecha)).size,pct:n?Math.round(p/n*100):null,curso:k===0}});
   const prox=[]; S.ent.filter(e=>e.rama===r&&e.tipo==='Concentración'&&e.fecha>=h).forEach(e=>{const k=e.fecha;let x=prox.find(p=>p.f===k);if(!x){x={f:k,cats:[],hora:hm(e.hora),lugar:e.lugar};prox.push(x)}x.cats.push(e.categoria)});
   return `<div class="sx-top"><div><h2>Panel del Head Coach</h2><p>Seleccionados de ${ramaN(r)}</p></div><div class="sx-sp"></div>${ramasVisibles().length>1?`<div class="sx-seg">${RAMAS.map(([k,n])=>`<button aria-pressed="${S.r===k}" onclick="SX.rama('${k}')">${n}</button>`).join('')}</div>`:''}</div>
-  <div class="sx-kpis"><div class="sx-kpi"><b>${todos.length}</b><span>${jws(r)} en ${CATS.length} seleccionados</span></div><div class="sx-kpi"><b>${prom(por.map(x=>x[1]))??'—'}%</b><span>asistencia de los últimos 30 días</span></div><div class="sx-kpi"><b>${les.length}</b><span>${ao(r,'lesionadas','lesionados')}</span></div><div class="sx-kpi"><b>${entMes}</b><span>entrenamientos este mes por seleccionado</span></div></div>
+  <div class="sx-kpis"><div class="sx-kpi"><b>${todos.length}</b><span>${jws(r)} en ${catsDe(r).length} seleccionados</span></div><div class="sx-kpi"><b>${prom(por.map(x=>x[1]))??'—'}%</b><span>asistencia de los últimos 30 días</span></div><div class="sx-kpi"><b>${les.length}</b><span>${ao(r,'lesionadas','lesionados')}</span></div><div class="sx-kpi"><b>${entMes}</b><span>entrenamientos este mes por seleccionado</span></div></div>
   <div class="sx-grid"><div>
   <div class="sx-card"><h3>Asistencia por seleccionado</h3><div class="s">Últimos 30 días · tocá uno para ver el plantel</div>
   ${por.map(([c,a,k])=>`<div class="sx-row sx-click" onclick="SX.cat('${c}');SX.go('planteles')"><b style="width:84px">${c}</b><div class="sx-bar" style="height:13px"><i style="width:${a||0}%;background:${a!=null&&a<78?'#d9822b':'var(--n2)'}"></i></div><b style="width:50px;text-align:right;color:${a!=null&&a<78?'#b26a00':'inherit'}">${a??'—'}%</b><span class="sx-hm" style="color:var(--muted);width:64px;text-align:right">${k} jug.</span></div>`).join('')}</div>
@@ -160,7 +170,7 @@ function panel(){
   </div><div>
   <div class="sx-card"><h3>${ao(r,'Lesionadas','Lesionados')}</h3><div class="s">${les.length} en todos los seleccionados</div>
   ${les.length?les.map(j=>`<div class="sx-row sx-click" onclick="SX.perfil('${j.id}')"><span class="sx-av">${ini(j.nombre)}</span><div class="t"><b>${esc(j.nombre)}</b><div>${j.categoria} · ${esc(j.lesion.tipo)}</div><div style="margin-top:4px"><span class="sx-pill ${j.lesion.estado==='En diagnóstico'?'rd':j.lesion.estado==='Vuelta progresiva'?'ok':'wa'}">${esc(j.lesion.estado)}</span> <small style="color:var(--muted)">${j.lesion.desde?'hace '+diasEntre(j.lesion.desde,h)+' días':''}${j.lesion.vuelve?' · vuelve ~'+fCorta(j.lesion.vuelve):''}</small></div></div></div>`).join(''):'<div class="sx-empty">Sin lesiones cargadas</div>'}</div>
-  <div class="sx-card"><h3>Próximas concentraciones</h3>${prox.length?prox.slice(0,4).map(p=>{const x=fx(p.f);return `<div class="sx-row"><div class="sx-dt"><small>${x.w}</small><b>${x.d}</b><small>${x.m}</small></div><div class="t"><b>Concentración</b><div>${p.cats.length===CATS.length?'Todas las categorías':p.cats.join(' y ')} · ${esc(p.lugar)} · ${p.hora} hs</div></div></div>`}).join(''):'<div class="sx-empty">No hay concentraciones cargadas</div>'}</div>
+  <div class="sx-card"><h3>Próximas concentraciones</h3>${prox.length?prox.slice(0,4).map(p=>{const x=fx(p.f);return `<div class="sx-row"><div class="sx-dt"><small>${x.w}</small><b>${x.d}</b><small>${x.m}</small></div><div class="t"><b>Concentración</b><div>${p.cats.length===catsDe(r).length?'Todas las categorías':p.cats.join(' y ')} · ${esc(p.lugar)} · ${p.hora} hs</div></div></div>`}).join(''):'<div class="sx-empty">No hay concentraciones cargadas</div>'}</div>
   </div></div>`;
 }
 
@@ -507,7 +517,7 @@ function stEdit(id,propio){
   if(!x) return;
   const mio=String(x.email||'').toLowerCase()===miEmail()&&!!miEmail(), full=!id?(!propio||esHC()):editaFicha(x), ce=certEstado(x);
   S.sheet={t:'st',id,propio:!!propio}; S._foto=x.foto||null; S._cert=null; S._dni=null; S._tit=(x.titulos_archivos||[]).slice(); S._titN=[];
-  const grupos=RAMAS.flatMap(([r])=>CATS.map(c=>[r+'|'+c,ramaN(r)+' '+c])).filter(([g])=>{ const [r,c]=g.split('|'); return esHC()||editaGrupo(r,c)||(x.grupos||[]).includes(g); });
+  const grupos=RAMAS.flatMap(([r])=>catsDe(r).map(c=>[r+'|'+c,ramaN(r)+' '+c])).filter(([g])=>{ const [r,c]=g.split('|'); return esHC()||editaGrupo(r,c)||(x.grupos||[]).includes(g); });
   openS(`<p class="sub3" style="margin:0 0 10px">${mio?'Tus datos los ve solo el cuerpo técnico de la asociación.':'Ficha del cuerpo técnico'}</p>
   <div class="sx-card sx-fic"><div class="sx-fichead"><label class="sx-fotobtn" title="Cambiar foto">${avatar(x,true).replace('class="sx-','id="sxFotoV" class="sx-')}<input type="file" accept="image/*" onchange="SX.stFoto(this)" hidden></label>
    <div><b class="sx-fn">${esc(x.nombre||'Persona nueva')}</b><div class="s" style="margin:0">${esc(x.funcion)}</div><small class="s">Tocá la foto para cambiarla</small></div></div>
@@ -674,6 +684,52 @@ async function agPlaca(){
 }
 async function agCompartir(){ try{ await navigator.share({files:[S._placa]}); }catch(e){ if(e&&e.name!=='AbortError') toast('No se pudo compartir. Probá con "Descargar".'); } }
 function agBajar(){ const a=document.createElement('a'); a.href=S._placaUrl; a.download=S._placa.name; document.body.appendChild(a); a.click(); a.remove(); }
+/* ---------- crear y editar seleccionados ---------- */
+const NOM_OK=/^[\p{L}\p{N} .+\-]{1,30}$/u;
+function grupos(){
+  S.gd=S.gd||{r:S.r,L:Object.fromEntries(RAMAS.map(([r])=>[r,GR[r].map(x=>({c:x.c,orig:x.c,oculto:!!x.oculto}))]))};
+  const d=S.gd, r=d.r, L=d.L[r], n=c=>grupo(r,c).length, ne=c=>entGrupo(r,c).length;
+  S.sheet={t:'grupos'};
+  openS(`<h2>Seleccionados</h2><p class="sub3">Creá, renombrá, ordená u ocultá los seleccionados de ${esc(App.asoc.nombre)}. Para cambiar un nombre, tocalo y escribí.</p>
+  <div class="sx-seg" role="group" aria-label="Rama" style="margin-bottom:12px">${RAMAS.map(([k,nm])=>`<button aria-pressed="${r===k}" onclick="SX.grRama('${k}')">${nm}</button>`).join('')}</div>
+  <div class="sx-grl">${L.map((x,i)=>{ const o=x.orig?n(x.orig):0;
+    return `<div class="sx-gr ${x.oculto?'off':''}"><span class="sx-grord"><button onclick="SX.grMover(${i},-1)" ${i?'':'disabled'} aria-label="Subir">▲</button><button onclick="SX.grMover(${i},1)" ${i<L.length-1?'':'disabled'} aria-label="Bajar">▼</button></span>
+    <div class="t"><input value="${esc(x.c)}" maxlength="30" aria-label="Nombre" oninput="SX.grNom(${i},this.value)"><small>${x.orig?`${o} ${jws(r)} · ${ne(x.orig)} entrenamientos`:'Nuevo'}${x.orig&&x.c!==x.orig?` · antes "${esc(x.orig)}"`:''}${x.oculto?' · oculto':''}</small></div>
+    ${x.orig&&(o||ne(x.orig))?`<button class="sx-btn sm" onclick="SX.grOcultar(${i})">${x.oculto?'Mostrar':'Ocultar'}</button>`:`<button class="sx-btn sm" style="color:var(--rd)" onclick="SX.grQuitar(${i})">Quitar</button>`}</div>`; }).join('')}</div>
+  <div class="sx-gradd"><input id="grNuevo" maxlength="30" placeholder="Ej. Sub-14 B" onkeydown="if(event.key==='Enter')SX.grAgregar()"><button class="sx-btn p sm" onclick="SX.grAgregar()">+ Agregar</button></div>
+  <p class="sub3" style="margin-top:10px">Si le cambiás el nombre, se cambia en todos lados: ${jws(r)}, entrenamientos, accesos, agenda y convocatorias. Ocultar lo saca de las pestañas sin borrar nada.</p>
+  <div class="actions"><button class="btn" onclick="SX.grCancelar()">Cancelar</button><button class="btn primary" onclick="SX.grGuardar(this)">Guardar</button></div>`,true);
+}
+async function grGuardar(b){
+  const d=S.gd, ren=[], cfg={};
+  for(const [r] of RAMAS){ const L=d.L[r], vistos=new Set();
+    for(const x of L){ x.c=String(x.c||'').trim().replace(/\s+/g,' ');
+      if(!NOM_OK.test(x.c)) return toast(`"${x.c||'(vacío)'}" no es un nombre válido. Usá letras, números, espacios o guiones.`);
+      if(vistos.has(x.c.toLowerCase())) return toast(`Hay dos seleccionados "${x.c}" en ${ramaN(r)}.`); vistos.add(x.c.toLowerCase());
+      if(x.orig&&x.c!==x.orig) ren.push([r,x.orig,x.c]); }
+    cfg[r]=L.map(x=>x.oculto?{c:x.c,oculto:true}:{c:x.c}); }
+  b.disabled=true;
+  try{
+    for(const [r,de,a] of ren){ const {error}=await Net.sb.rpc('sel_renombrar_grupo',{p_rama:r,p_de:de,p_a:a}); if(error) throw error; if(S.r===r&&S.c===de) S.c=a; }
+    const {error}=await Net.sb.rpc('sel_guardar_grupos',{p:cfg}); if(error) throw error;
+    App.asoc.sel_grupos=cfg; S.gd=null; await cargar(); if(!catsVisibles(S.r).includes(S.c)) S.c=catsVisibles(S.r)[0]||S.c;
+    App_close(); draw(); toast(ren.length?'Seleccionados guardados y renombrados':'Seleccionados guardados');
+  }catch(e){ b.disabled=false; fail(e); }
+}
+const GRX={
+  grupos(){ S.gd=null; grupos(); },
+  grRama(r){ S.gd.r=r; grupos(); },
+  grNom(i,v){ S.gd.L[S.gd.r][i].c=v; },
+  grMover(i,k){ const L=S.gd.L[S.gd.r], j=i+k; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; grupos(); },
+  grOcultar(i){ const x=S.gd.L[S.gd.r][i]; x.oculto=!x.oculto; grupos(); },
+  grQuitar(i){ S.gd.L[S.gd.r].splice(i,1); grupos(); },
+  grAgregar(){ const v=String((U.$('#grNuevo')||{}).value||'').trim().replace(/\s+/g,' '); if(!v) return toast('Escribí el nombre.');
+    if(!NOM_OK.test(v)) return toast('Usá letras, números, espacios o guiones.');
+    const L=S.gd.L[S.gd.r]; if(L.some(x=>x.c.toLowerCase()===v.toLowerCase())) return toast('Ya existe ese seleccionado.');
+    L.push({c:v,orig:null,oculto:false}); grupos(); setTimeout(()=>{ const i=U.$('#grNuevo'); if(i) i.focus(); },50); },
+  grCancelar(){ S.gd=null; App_close(); },
+  grGuardar
+};
 /* ---------- Comunicación: convocatorias en PDF ---------- */
 const CV_IMP=['Documentación: traer DNI y carnet de la obra social. Quien no la presente no podrá participar.','Menores de edad: presentar la autorización firmada por madre, padre o tutor.','Indumentaria: ropa de entrenamiento, palo, canilleras y protector bucal.','Traslados: a cargo de cada familia, salvo que se avise otra cosa.'].join('\n');
 const cvGrupos=()=>ramasVisibles().flatMap(([r])=>catsVisibles(r).filter(c=>editaGrupo(r,c)).map(c=>[r,c]));
@@ -921,7 +977,7 @@ function acEdit(email){
   const x=email?S.roles.find(r=>r.email===email):{rol:'entrenador',rama:S.r,categoria:S.c,activo:true};
   if(!x) return;
   const soyYo=email&&email===R().email, roles=[...(R().rol==='admin'?['admin']:[]),'hc','entrenador','pf','jugadora'].filter(r=>x.rol==='admin'||r!=='admin'||R().rol==='admin');
-  const grupos=RAMAS.flatMap(([r])=>CATS.map(c=>[r+'|'+c,ramaN(r)+' '+c]));
+  const grupos=RAMAS.flatMap(([r])=>catsDe(r).map(c=>[r+'|'+c,ramaN(r)+' '+c]));
   const jugs=S.jug.filter(j=>j.estado!=='Cortado').sort((a,b)=>(a.rama+a.categoria+a.nombre).localeCompare(b.rama+b.categoria+b.nombre));
   S.sheet={t:'acc',email};
   openS(`<h2>${email?esc(x.nombre):'Sumar persona'}</h2><p class="sub3">${email?'Cambiá su rol o lo que ve':'Le creás el usuario y la clave para que entre'}</p>
@@ -978,7 +1034,7 @@ function enVivo(){
 }
 
 window.App_close=()=>{ App.closeSheet(); S.sheet=null; };
-window.SX={...CV,go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
+window.SX={...CV,...GRX,go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   rama(k){ S.r=k; if(!catsVisibles(k).includes(S.c)) S.c=catsVisibles(k)[0]; draw(); },
   cat(c){ S.c=c; draw(); },
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
@@ -999,7 +1055,7 @@ App.register({
     root.innerHTML='<p class="empty" style="text-align:center;padding:40px 0">Cargando…</p>';
     try{ await cargar(); }catch(e){ root.innerHTML=`<div class="soon"><h2>No pude cargar Seleccionados</h2><p>${esc(App.errMsg(e))}</p></div>`; return; }
     if(!S.rol){ root.innerHTML='<div class="soon"><h2>Seleccionados</h2><p>Tu usuario todavía no tiene un rol en Seleccionados. Pedile al Head Coach que lo configure.</p></div>'; return; }
-    app.menuExtras=[...(esStaff()?[{label:'Mi perfil',run:()=>miPerfil()}]:[]),...(R().rol==='admin'?[{label:'Secciones',run:secciones},{label:'Reiniciar demo',run:reiniciar}]:[])];
+    app.menuExtras=[...(esStaff()?[{label:'Mi perfil',run:()=>miPerfil()}]:[]),...(esHC()?[{label:'Seleccionados',run:()=>{ S.gd=null; grupos(); }}]:[]),...(R().rol==='admin'?[{label:'Secciones',run:secciones},{label:'Reiniciar demo',run:reiniciar}]:[])];
     app.renderShell();
     draw(); enVivo();
   },
