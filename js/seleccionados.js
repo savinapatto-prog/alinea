@@ -141,7 +141,7 @@ function inicio(){
     T.push({t:'Cuerpo técnico',s:esHC()?'Plantel, agenda y accesos':'Plantel y agenda',i:'staff',c:'#6b4fa0',bg:'#ece6f6',on:"SX.ctab('plantel')",it:[['Plantel',"SX.ctab('plantel')",esHC()&&inc?inc:''],['Agenda',"SX.ctab('agenda')",pa||''],...(esHC()?[['Accesos',"SX.ctab('accesos')",'']]:[])]}); }
   if(ve('comunicacion')) T.push({t:'Comunicación',s:'Convocatorias en PDF por WhatsApp',i:'msg',c:'#1f9d55',bg:'#e3f4ea',on:"SX.go('comunicacion')",it:[['Convocatorias',"SX.go('comunicacion')",(S.cv||[]).length||''],...(cvGrupos().length?[['Nueva convocatoria',"SX.cvNueva()",'']]:[])]});
   if(ve('torneos')){ const tl=(S.tn||[]).filter(x=>veGrupo(x.rama,x.categoria));
-    T.push({t:'Torneos Argentinos',s:tl.length?tl.length+(tl.length===1?' torneo':' torneos')+' · fixture, rivales y evaluación':'Fixture, rivales y evaluación',i:'trophy',c:'#d58a1f',bg:'#fbeedb',on:"SX.tnIr('fixture')",it:[['Fixture y resultados',"SX.tnIr('fixture')",''],['Análisis del rival',"SX.tnIr('rivales')",''],['Evaluaciones por partido',"SX.tnIr('eval')",''],['Lista de buena fe',"SX.tnIr('lista')",'']]}); }
+    T.push({t:'Torneos Argentinos',s:tl.length?tl.length+(tl.length===1?' torneo':' torneos')+' · fixture, rivales y evaluación':'Fixture, rivales y evaluación',i:'trophy',c:'#d58a1f',bg:'#fbeedb',on:"SX.tnIr('fixture')",it:[['Fixture y resultados',"SX.tnIr('fixture')",''],['Rivales · análisis en proceso',"SX.tnIr('rivales')",''],['Evaluaciones por partido',"SX.tnIr('eval')",''],['Lista de buena fe',"SX.tnIr('lista')",'']]}); }
   if(ve('planificacion')) T.push({dev:1,t:'Planificación',s:'Plan anual y microciclos',i:'plan',c:'#3a8a8a',bg:'#dff0f0',it:[['Plan anual y microciclos'],['Ejercicios y pizarra']]});
   const rs=ramasVisibles();
   return `<div class="sx-top"><div><h2>Hola, ${esc(nom)}</h2><p>${fijo?(R().rol==='pf'?'Preparador físico · ':'Entrenador · ')+ramaN(r)+' '+fijo:'Seleccionados de '+ramaN(r)} · temporada ${new Date().getFullYear()+1}</p></div><div class="sx-sp"></div>
@@ -1187,6 +1187,26 @@ function tnVista(){
 const tnGrupoF=p=>!p.zona||/zona|grupo|pool|fecha/i.test(p.zona);
 const tnOrdH=(a,b)=>String(a.fecha||'9').localeCompare(String(b.fecha||'9'))||(hm(a.hora)||'99').localeCompare(hm(b.hora)||'99');
 const tnRes3=p=>{ if(!tnNuestro(p)||!tnJugado(p)) return null; const a=+(p.loc==='yo'?p.gl:p.gv), b=+(p.loc==='yo'?p.gv:p.gl); return a>b?'g':a<b?'p':'e'; };
+const COLN={rojo:'#c62828',roja:'#c62828',bordo:'#7b1e24',bordó:'#7b1e24',granate:'#7b1e24',azul:'#1f4e9e',celeste:'#3d8fd1',verde:'#2e7d32',amarillo:'#e2b100',amarilla:'#e2b100',naranja:'#e8741e',negro:'#222831',negra:'#222831',violeta:'#6b3fa0',lila:'#8e6bbf',rosa:'#d6457a',fucsia:'#c2186b',gris:'#6b7280',dorado:'#b8912f',blanco:'#8a93a6',blanca:'#8a93a6'};
+const PAL=['#1f4e9e','#2e7d32','#7b1e24','#6b3fa0','#e8741e','#0f766e','#b8912f','#3d8fd1'];
+const tnEscCol=r=>{ const w=tnNorm(r&&r.colores).split(' '); for(const k of w){ const c=COLN[k]; if(c&&k!=='blanco'&&k!=='blanca') return c; } if(w.some(k=>COLN[k])) return COLN[w.find(k=>COLN[k])]; let h=0; for(const ch of String(r&&r.nombre||'')) h=(h*31+ch.charCodeAt(0))>>>0; return PAL[h%PAL.length]; };
+const tnEscIni=n=>String(n||'?').replace(/[^\p{L}\p{N} ]/gu,'').split(' ').filter(w=>w&&!/^(de|del|la|las|los|el|y)$/i.test(w)).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'?';
+const ESC_PATH='M12 1.5l9 3.2v6.6c0 5.6-3.8 9.6-9 11.2-5.2-1.6-9-5.6-9-11.2V4.7z';
+const tnRv=(d,k)=>d.rivales.find(r=>r.id===k);
+function tnEsc(d,k,sz){ sz=sz||22;
+  if(k==='yo') return App.asoc.escudo_url?`<img class="sx-esc" src="${esc(App.asoc.escudo_url)}" alt="" style="width:${sz}px;height:${sz}px">`:'';
+  const r=tnRv(d,k); if(!r) return `<span class="sx-esc" style="width:${sz}px;height:${sz}px"></span>`;
+  if(r.escudo) return `<img class="sx-esc" src="${esc(r.escudo)}" alt="" style="width:${sz}px;height:${sz}px">`;
+  return `<svg class="sx-esc" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true"><path d="${ESC_PATH}" fill="${tnEscCol(r)}"/><path d="${ESC_PATH}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1" transform="translate(2.4 2.2) scale(.8)"/><text x="12" y="15.2" text-anchor="middle" font-size="${tnEscIni(r.nombre).length>1?7.6:9}" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${esc(tnEscIni(r.nombre))}</text></svg>`;
+}
+async function tnEscCv(g,d,k,x,y,s){
+  const src=k==='yo'?App.asoc.escudo_url:(tnRv(d,k)||{}).escudo;
+  if(src){ const im=await cargaImg(src); if(im){ const q=Math.min(s/im.width,s/im.height); g.drawImage(im,x+(s-im.width*q)/2,y+(s-im.height*q)/2,im.width*q,im.height*q); return; } }
+  const r=tnRv(d,k); if(!r) return; g.save(); g.translate(x,y); g.scale(s/24,s/24); g.fillStyle=tnEscCol(r); g.fill(new Path2D(ESC_PATH));
+  const t=tnEscIni(r.nombre); g.fillStyle='#fff'; g.font=`800 ${t.length>1?7.6:9}px system-ui, sans-serif`; g.textAlign='center'; g.fillText(t,12,15.2); g.restore(); g.textAlign='left';
+}
+// escudo cargado en otro torneo para un rival con el mismo nombre
+const tnEscPrevio=n=>{ for(const t of (S.tn||[])) for(const r of ((t.datos||{}).rivales||[])) if(r.escudo&&tnNorm(r.nombre)===tnNorm(n)) return r.escudo; return ''; };
 const TNI={lupa:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',eval:'<path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/>'};
 const tnIco=k=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TNI[k]}</svg>`;
 function tnFila(x,d,p,ed){
@@ -1195,10 +1215,9 @@ function tnFila(x,d,p,ed){
   const [A,B,ga,gb]=nos&&p.vis==='yo'?['yo',p.loc,p.gv,p.gl]:[p.loc,p.vis,p.gl,p.gv];
   return `<div class="sx-tnf${nos?' nos':''}${r?' r'+r:''}" onclick="SX.tnPartido('${p.id}')">
    <div class="sx-tnfh"><b>${p.hora?hm(p.hora):'A conf.'}</b><span>${esc(p.cancha||'')}</span></div>
-   <div class="sx-tnfm"><span class="a${A==='yo'?' yo':''}">${esc(tnEq(d,A))}</span><em class="${j?'j':''}">${j?`${esc(ga)}<i>-</i>${esc(gb)}`:'vs'}</em><span class="b${B==='yo'?' yo':''}">${esc(tnEq(d,B))}</span></div>
+   <div class="sx-tnfm"><span class="a${A==='yo'?' yo':''}"><span class="nm">${esc(tnEq(d,A))}</span>${tnEsc(d,A,26)}</span><em class="${j?'j':''}">${j?`${esc(ga)}<i>-</i>${esc(gb)}`:'vs'}</em><span class="b${B==='yo'?' yo':''}">${tnEsc(d,B,26)}<span class="nm">${esc(tnEq(d,B))}</span></span></div>
    <div class="sx-tnfz">${p.zona?`<span class="sx-tnfase${tnGrupoF(p)?'':' cr'}">${esc(p.zona)}</span>`:''}${r?`<span class="sx-tnrs ${r}">${r==='g'?'Ganado':r==='p'?'Perdido':'Empate'}</span>`:''}</div>
-   <div class="sx-tnfa" onclick="event.stopPropagation()">${nos?`<button class="sx-ib" title="Análisis del rival" aria-label="Análisis del rival" onclick="SX.tnRivalVer('${tnRival(p)}')">${tnIco('lupa')}</button>
-    ${ed||ne?`<button class="sx-ib" title="Evaluar" aria-label="Evaluar" onclick="SX.tnEvalP('${p.id}')">${tnIco('eval')}${ne?`<small>${ne}</small>`:''}</button>`:''}
+   <div class="sx-tnfa" onclick="event.stopPropagation()">${nos?`${ed||ne?`<button class="sx-ib" title="Evaluar" aria-label="Evaluar" onclick="SX.tnEvalP('${p.id}')">${tnIco('eval')}${ne?`<small>${ne}</small>`:''}</button>`:''}
     <a class="sx-ib wa" title="${j?'Mandar resultado':'Avisar'} por WhatsApp" aria-label="WhatsApp" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,p))}">${WA_IC}</a>`:''}</div></div>`;
 }
 function tnProx(x,d,ed){
@@ -1207,9 +1226,9 @@ function tnProx(x,d,ed){
   const camp=`<div class="sx-tncamp"><div><b>${r.g}</b><span>Ganados</span></div><div><b>${r.e}</b><span>Empates</span></div><div><b>${r.p}</b><span>Perdidos</span></div><div><b>${gf}<i>:</i>${gc}</b><span>Goles</span></div></div>`;
   if(!nx) return `<div class="sx-tnhero fin"><div class="sx-tnhi"><small>${P.length?'Torneo jugado':'Sin partidos cargados'}</small><h3>${P.length?'Campaña':'Cargá el fixture'}</h3></div>${camp}</div>`;
   const dd=nx.fecha?diasEntre(hoy(),nx.fecha):null, cuando=dd==null?'':dd===0?'Hoy':dd===1?'Mañana':dd>1?'En '+dd+' días':'';
-  return `<div class="sx-tnhero"><div class="sx-tnhi"><small>Próximo partido${cuando?' · '+cuando:''}</small><h3>vs ${esc(tnEq(d,tnRival(nx)))}</h3>
+  return `<div class="sx-tnhero"><div class="sx-tnhe">${tnEsc(d,tnRival(nx),64)}</div><div class="sx-tnhi"><small>Próximo partido${cuando?' · '+cuando:''}</small><h3>vs ${esc(tnEq(d,tnRival(nx)))}</h3>
    <p>${esc([nx.fecha?U.cap(U.fmtDia(nx.fecha)):'Fecha a confirmar',nx.hora?hm(nx.hora)+' hs':'',nx.cancha,nx.zona].filter(Boolean).join(' · '))}</p>
-   <div class="sx-tnha"><button class="sx-btn sm" onclick="SX.tnRivalVer('${tnRival(nx)}')">${tnIco('lupa')} Análisis del rival</button><a class="sx-wabtn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,nx))}">${WA_IC} Avisar</a></div></div>${camp}</div>`;
+   <div class="sx-tnha"><button class="sx-btn sm" disabled title="Lo armamos más adelante">${tnIco('lupa')} Análisis del rival <span class="sx-enp">En proceso</span></button><a class="sx-wabtn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,nx))}">${WA_IC} Avisar</a></div></div>${camp}</div>`;
 }
 function tnFixture(x,d,ed){
   const solo=S.tnSolo!==false, P=d.partidos.filter(p=>!solo||tnNuestro(p)).sort(tnOrdH);
@@ -1225,16 +1244,16 @@ function tnTablaV(x,d){
   const Z=tnTabla(d);
   return `<div class="sx-card"><div class="sx-tnbar"><p class="sx-note" style="margin:0">Se calcula sola con los resultados cargados (3 puntos por partido ganado, 1 por empate). Para comparar con la oficial, abrí la CAH.</p><div class="sx-sp"></div>${Z.length?`<button class="sx-wabtn sx-wabig" onclick="SX.tnPlaca('tabla')">${WA_IC} Mandar tabla</button>`:''}</div>
   ${Z.map(([z,L])=>`<h4 class="sx-tnd">${esc(z)}</h4><div style="overflow-x:auto"><table class="sx-tbl sx-tntb"><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th class="gf">GF</th><th class="gf">GC</th><th>DG</th><th>Pts</th></tr>
-   ${L.map((t,i)=>`<tr class="${t.k==='yo'?'yo':''}"><td>${i+1}</td><td><b>${esc(tnEq(d,t.k))}</b></td><td>${t.pj}</td><td>${t.g}</td><td>${t.e}</td><td>${t.p}</td><td class="gf">${t.gf}</td><td class="gf">${t.gc}</td><td>${t.gf-t.gc>0?'+':''}${t.gf-t.gc}</td><td><b>${t.pts}</b></td></tr>`).join('')}</table></div>`).join('')
+   ${L.map((t,i)=>`<tr class="${t.k==='yo'?'yo':''}"><td>${i+1}</td><td><span class="sx-tneq">${tnEsc(d,t.k,22)}<b>${esc(tnEq(d,t.k))}</b></span></td><td>${t.pj}</td><td>${t.g}</td><td>${t.e}</td><td>${t.p}</td><td class="gf">${t.gf}</td><td class="gf">${t.gc}</td><td>${t.gf-t.gc>0?'+':''}${t.gf-t.gc}</td><td><b>${t.pts}</b></td></tr>`).join('')}</table></div>`).join('')
    ||'<div class="sx-empty">Para armar la tabla, cargá los partidos con su zona (por ejemplo "Zona A") y los resultados.</div>'}</div>`;
 }
 function tnRivales(x,d,ed){
   const R_=d.rivales.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
-  const llen=r=>['fort','deb','clave','corners','notas'].filter(k=>(r[k]||'').trim()).length+((r.videos||[]).length?1:0);
-  return `<div class="sx-card"><div class="sx-tnbar"><p class="sx-note" style="margin:0">Cargá a cada rival y su análisis. Si viene en el fixture importado, se crea solo.</p><div class="sx-sp"></div>${ed?'<button class="sx-btn p sm" onclick="SX.tnRivalEd()">+ Rival</button>':''}</div>
-  ${R_.map(r=>{ const ps=d.partidos.filter(p=>p.loc===r.id||p.vis===r.id), vs=ps.filter(tnNuestro).sort(tnOrd)[0], n=llen(r);
-    return `<div class="sx-row sx-click" onclick="SX.tnRivalVer('${r.id}')"><span class="sx-ini">${esc(ini(r.nombre))}</span><div class="t"><b>${esc(r.nombre)}</b><div>${esc([r.prov,r.colores,vs&&(tnJugado(vs)?'Jugamos: '+tnRes(d,vs):'Jugamos el '+(vs.fecha?fCorta(vs.fecha):'—'))].filter(Boolean).join(' · '))}</div></div>
-    <span class="sx-pill ${n>=3?'ok':n?'b':'g'}">${n?'Análisis '+(n>=3?'completo':'en curso'):'Sin análisis'}</span><i style="color:var(--muted)">›</i></div>`; }).join('')||'<div class="sx-empty">Todavía no hay rivales cargados.</div>'}</div>`;
+  return `<div class="sx-card"><div class="sx-tnbar"><p class="sx-note" style="margin:0">Los rivales del fixture se cargan solos. Tocá uno para ponerle el escudo, la provincia y los colores.</p><div class="sx-sp"></div>${ed?'<button class="sx-btn p sm" onclick="SX.tnRivalEd()">+ Rival</button>':''}</div>
+  <div class="sx-tnenp">${tnIco('lupa')}<div><b>Análisis del rival</b><span>En proceso: lo armamos más adelante.</span></div><span class="sx-enp">En proceso</span></div>
+  ${R_.map(r=>{ const vs=d.partidos.filter(p=>(p.loc===r.id||p.vis===r.id)&&tnNuestro(p)).sort(tnOrdH)[0];
+    return `<div class="sx-row sx-click" onclick="SX.tnRivalEd('${r.id}')">${tnEsc(d,r.id,40)}<div class="t"><b>${esc(r.nombre)}</b><div>${esc([r.prov,r.colores,vs&&(tnJugado(vs)?'Jugamos: '+tnRes(d,vs):'Jugamos el '+(vs.fecha?fCorta(vs.fecha):'—'))].filter(Boolean).join(' · '))}</div></div>
+    ${r.escudo?'':'<span class="sx-pill g">Sin escudo</span>'}<i style="color:var(--muted)">›</i></div>`; }).join('')||'<div class="sx-empty">Todavía no hay rivales cargados.</div>'}</div>`;
 }
 function tnListaV(x,d,ed){
   const L=tnLista(x,d), ok=L.filter(tnDocOk).length, st=stAct().filter(s=>(s.grupos||[]).includes(x.rama+'|'+x.categoria));
@@ -1346,7 +1365,7 @@ function tnPartido(pid){
 function tnEqSel(s){ const b=U.$('#tpNR'); if(s.value!=='+'){ if(b&&S._eqT===s.id) b.hidden=true; return; } S._eqT=s.id; if(b){ b.hidden=false; const i=U.$('#tpNRi'); i.value=''; i.focus(); } }
 function tnEqNuevo(){ const s=U.$('#'+S._eqT), n=(U.$('#tpNRi').value||'').trim().slice(0,40); if(!s) return; if(!n) return toast('Escribí el nombre del rival.');
   const d=tnD(), ex=d.rivales.find(r=>tnNorm(r.nombre)===tnNorm(n)); let id=ex&&ex.id;
-  if(!id){ id='r'+tnId(); tQ(dd=>{ if(!dd.rivales.some(r=>r.id===id)) dd.rivales.push({id,nombre:n,prov:'',colores:'',fort:'',deb:'',clave:'',corners:'',notas:'',videos:[]}); }); }
+  if(!id){ id='r'+tnId(); tQ(dd=>{ if(!dd.rivales.some(r=>r.id===id)) dd.rivales.push({id,nombre:n,escudo:tnEscPrevio(n),prov:'',colores:'',fort:'',deb:'',clave:'',corners:'',notas:'',videos:[]}); }); }
   ['#tpL','#tpV'].forEach(q=>{ const e=U.$(q), v=e===s?id:(e.value==='+'?'yo':e.value); e.innerHTML=tnEqOps(tnD(),v); e.value=v; }); U.$('#tpNR').hidden=true; }
 const tnGol=v=>{ v=String(v).trim(); return v===''?null:/^\d{1,2}$/.test(v)?+v:undefined; };
 function tnPartidoGo(){
@@ -1365,31 +1384,33 @@ function tnPartidoGo(){
 function tnPartidoDel(pid){ if(!confirmar('¿Borrar este partido?')) return; tQ(d=>{ d.partidos=d.partidos.filter(p=>p.id!==pid); },1); App_close(); draw(); }
 
 const RVK=[['fort','Fortalezas','Ej. presión alta, contragolpe por derecha'],['deb','Debilidades','Ej. defensa lenta a la espalda'],['clave','Jugadoras clave','Número, puesto y qué hace'],['corners','Córners cortos','Cómo los ejecutan y cómo los defienden'],['notas','Otras notas','Arquera, recambios, resultados previos…']];
-function tnRivalVer(rid){
-  const x=tnRow(), d=x.datos, r=d.rivales.find(y=>y.id===rid); if(!r) return toast('Ese partido no tiene rival cargado.'); const ed=editaGrupo(x.rama,x.categoria);
-  const ps=d.partidos.filter(p=>p.loc===rid||p.vis===rid).sort(tnOrd); S.sheet={t:'tnr',id:rid};
-  openS(`<h2>${esc(r.nombre)}</h2><p class="sub3">${esc([r.prov,r.colores&&'Colores: '+r.colores].filter(Boolean).join(' · ')||'Análisis del rival')}</p>
-  ${RVK.map(([k,n])=>r[k]?`<div class="sx-tnan"><small>${ao(x.rama,n,n.replace('Jugadoras','Jugadores'))}</small><p>${esc(r[k])}</p></div>`:'').join('')||'<div class="sx-empty" style="padding:14px">Todavía no hay análisis cargado.</div>'}
-  ${(r.videos||[]).length?`<div class="sx-tnan"><small>Videos</small>${r.videos.map(v=>`<p><a href="${esc(v)}" target="_blank" rel="noopener">${esc(v.replace(/^https?:\/\//,'').slice(0,60))}</a></p>`).join('')}</div>`:''}
-  ${ps.length?`<div class="sx-tnan"><small>Partidos en el torneo</small>${ps.map(p=>`<p>${p.fecha?esc(fCorta(p.fecha))+' · ':''}${esc(tnRes(d,p))}</p>`).join('')}</div>`:''}
-  <div class="actions" style="flex-wrap:wrap"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaRival(x,d,r))}">${WA_IC} Mandar al cuerpo técnico</a>${ed?`<button class="btn primary" onclick="SX.tnRivalEd('${rid}')">Editar</button>`:''}</div>`,true);
-}
+function tnRivalVer(rid){ if(!tnRv(tnD(),rid)) return toast('Ese partido no tiene rival cargado.'); tnRivalEd(rid); }
 function tnRivalEd(rid){
-  const x=tnRow(), d=x.datos, r=rid?d.rivales.find(y=>y.id===rid):{nombre:'',prov:'',colores:'',videos:[]}; if(!r) return; S.sheet={t:'tnre',id:rid};
-  openS(`<h2>${rid?'Editar rival':'Nuevo rival'}</h2><p class="sub3">Lo ve solo el cuerpo técnico.</p>
-  <div class="f"><label for="trN">Nombre</label><input id="trN" value="${esc(r.nombre)}" maxlength="40" placeholder="Como figura en el fixture"></div>
-  <div class="pair"><div class="f"><label for="trP">Provincia o asociación</label><input id="trP" value="${esc(r.prov||'')}" placeholder="Opcional"></div><div class="f"><label for="trC">Colores</label><input id="trC" value="${esc(r.colores||'')}" placeholder="Opcional"></div></div>
-  ${RVK.map(([k,n,ph])=>`<div class="f"><label for="tr_${k}">${ao(x.rama,n,n.replace('Jugadoras','Jugadores'))}</label><textarea id="tr_${k}" rows="2" placeholder="${esc(ph)}">${esc(r[k]||'')}</textarea></div>`).join('')}
-  <div class="f"><label for="trV">Videos (un link por renglón)</label><textarea id="trV" rows="2" placeholder="https://…">${esc((r.videos||[]).join('\n'))}</textarea></div>
-  <div class="actions" style="justify-content:space-between">${rid?`<button class="btn" style="color:var(--rd)" onclick="SX.tnRivalDel('${rid}')">Borrar</button>`:'<span></span>'}<span style="display:flex;gap:10px"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" onclick="SX.tnRivalGo()">Guardar</button></span></div>`,true);
+  const x=tnRow(), d=x.datos, ed=editaGrupo(x.rama,x.categoria), r=rid?d.rivales.find(y=>y.id===rid):{nombre:'',prov:'',colores:''}; if(!r) return; S.sheet={t:'tnre',id:rid};
+  S._esc=r.escudo||''; const ps=rid?d.partidos.filter(p=>p.loc===rid||p.vis===rid).sort(tnOrdH):[];
+  if(!ed) return openS(`<div class="sx-tnrh">${tnEsc(d,rid,56)}<div><h2>${esc(r.nombre)}</h2><p class="sub3">${esc([r.prov,r.colores].filter(Boolean).join(' · '))}</p></div></div>
+   ${ps.length?`<div class="sx-tnan"><small>Partidos en el torneo</small>${ps.map(p=>`<p>${p.fecha?esc(fCorta(p.fecha))+' · ':''}${esc(tnRes(d,p))}</p>`).join('')}</div>`:''}<div class="actions"><button class="btn" onclick="App_close()">Cerrar</button></div>`);
+  openS(`<h2>${rid?'Rival':'Nuevo rival'}</h2><p class="sub3">El escudo se ve en el fixture, la tabla y las imágenes de WhatsApp.</p>
+  <div class="sx-tnescf"><span id="trEsc">${tnEscPrev(r)}</span><div><label class="sx-btn sm" style="cursor:pointer">Subir escudo<input type="file" accept="image/*" hidden onchange="SX.tnEscArch(this)"></label>
+   <button class="sx-btn sm" onclick="SX.tnEscQuitar()">Quitar</button><small class="sx-note" style="display:block;margin-top:6px">PNG o JPG. Si no subís uno, se usa un escudo con las iniciales y el color.</small></div></div>
+  <div class="f"><label for="trN">Nombre</label><input id="trN" value="${esc(r.nombre)}" maxlength="40" placeholder="Como figura en el fixture" oninput="SX.tnEscVer()"></div>
+  <div class="pair"><div class="f"><label for="trP">Provincia o asociación</label><input id="trP" value="${esc(r.prov||'')}" placeholder="Opcional"></div><div class="f"><label for="trC">Colores</label><input id="trC" value="${esc(r.colores||'')}" placeholder="Ej. rojo y blanco" oninput="SX.tnEscVer()"></div></div>
+  ${ps.length?`<div class="sx-tnan"><small>Partidos en el torneo</small>${ps.map(p=>`<p>${p.fecha?esc(fCorta(p.fecha))+' · ':''}${esc(tnRes(d,p))}</p>`).join('')}</div>`:''}
+  <div class="sx-tnenp sm">${tnIco('lupa')}<div><b>Análisis del rival</b><span>Lo armamos más adelante.</span></div><span class="sx-enp">En proceso</span></div>
+  <div class="actions" style="justify-content:space-between">${rid?`<button class="btn" style="color:var(--rd)" onclick="SX.tnRivalDel('${rid}')">Borrar</button>`:'<span></span>'}<span style="display:flex;gap:10px"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" onclick="SX.tnRivalGo()">Guardar</button></span></div>`);
 }
+const tnEscPrev=r=>tnEsc({rivales:[Object.assign({},r,{id:'_',escudo:S._esc})]},'_',64);
+function tnEscArch(inp){ const f=inp.files&&inp.files[0]; if(!f) return; if(!/^image\//.test(f.type)) return toast('Elegí una imagen.'); if(f.size>8*1024*1024) return toast('La imagen pesa más de 8 MB.');
+  const img=new Image(), u=URL.createObjectURL(f);
+  img.onload=()=>{ const k=Math.min(1,160/Math.max(img.width,img.height)), cv=document.createElement('canvas'); cv.width=Math.max(1,Math.round(img.width*k)); cv.height=Math.max(1,Math.round(img.height*k));
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); URL.revokeObjectURL(u); S._esc=cv.toDataURL('image/png'); if(S._esc.length>120000) S._esc=cv.toDataURL('image/webp',.85); SX.tnEscVer(); };
+  img.onerror=()=>toast('No pude leer la imagen.'); img.src=u; }
 function tnRivalGo(){
   const rid=S.sheet&&S.sheet.id, n=U.$('#trN').value.trim().slice(0,40); if(!n) return toast('Escribí el nombre del rival.');
   const d=tnD(); if(d.rivales.some(r=>r.id!==rid&&tnNorm(r.nombre)===tnNorm(n))) return toast('Ya hay un rival con ese nombre.');
-  const v={nombre:n,prov:U.$('#trP').value.trim(),colores:U.$('#trC').value.trim(),videos:U.$('#trV').value.split('\n').map(s=>s.trim()).filter(s=>/^https?:\/\//i.test(s))};
-  RVK.forEach(([k])=>v[k]=U.$('#tr_'+k).value.trim()); const id=rid||'r'+tnId();
-  tQ(dd=>{ const r=dd.rivales.find(y=>y.id===id); if(r) Object.assign(r,v); else dd.rivales.push(Object.assign({id},v)); },1);
-  draw(); tnRivalVer(id); toast('Rival guardado');
+  const v={nombre:n,prov:U.$('#trP').value.trim(),colores:U.$('#trC').value.trim(),escudo:S._esc||''}; const id=rid||'r'+tnId();
+  tQ(dd=>{ const r=dd.rivales.find(y=>y.id===id); if(r) Object.assign(r,v); else dd.rivales.push(Object.assign({id,fort:'',deb:'',clave:'',corners:'',notas:'',videos:[]},v)); },1);
+  App_close(); draw(); toast('Rival guardado');
 }
 function tnRivalDel(rid){ const d=tnD(); if(d.partidos.some(p=>p.loc===rid||p.vis===rid)) return toast('Este rival tiene partidos en el fixture. Borrá esos partidos primero.');
   if(!confirmar('¿Borrar este rival y su análisis?')) return; tQ(dd=>{ dd.rivales=dd.rivales.filter(r=>r.id!==rid); },1); App_close(); draw(); }
@@ -1415,7 +1436,7 @@ function tnWaTabla(x,d){ return [tnCab(x),`🏆 *${d.nombre}* · Posiciones`,...
 async function tnPlacaCv(kind){
   const x=tnRow(), d=x.datos, cs=getComputedStyle(document.documentElement), c1=cs.getPropertyValue('--n1').trim()||'#12263F', c2=cs.getPropertyValue('--n2').trim()||'#1C3A5E', c3=cs.getPropertyValue('--n3').trim()||'#2F5A86';
   const F='Outfit, system-ui, -apple-system, sans-serif'; try{ await document.fonts.load('700 40px Outfit'); await document.fonts.load('500 30px Outfit'); }catch(e){}
-  const W=1080, P=56, HH=330, P_=d.partidos.filter(tnNuestro).sort(tnOrdH), Z=tnTabla(d);
+  const ESQ=[], W=1080, P=56, HH=330, P_=d.partidos.filter(tnNuestro).sort(tnOrdH), Z=tnTabla(d);
   const RH=132, TR=72; let H=kind==='fixture'?HH+50+P_.length*(RH+16)+150:HH+40+Z.reduce((a,[z,L])=>a+90+TR+L.length*TR,0)+150; H=Math.max(H,1350);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g_=cv.getContext('2d');
   g_.fillStyle='#f3f4f8'; g_.fillRect(0,0,W,H);
@@ -1433,9 +1454,9 @@ async function tnPlacaCv(kind){
       g_.save(); rrect(g_,P,y,W-P*2,RH,22); g_.clip(); g_.fillStyle=c2; g_.fillRect(P,y,12,RH); g_.restore();
       g_.fillStyle='#5b6478'; g_.font=`600 24px ${F}`; g_.fillText(corta(g_,[p.fecha?tnFechaC(p.fecha):'A confirmar',p.hora&&hm(p.hora)+' hs',p.cancha,p.zona].filter(Boolean).join('  ·  '),W-P*2-60),P+40,y+44);
       const sw=p.vis==='yo', L=tnEq(d,sw?'yo':p.loc), V=tnEq(d,sw?p.loc:p.vis), mid=W/2, cy=y+98;
-      g_.font=`800 36px ${F}`; g_.fillStyle=c2; g_.textAlign='right'; g_.fillText(corta(g_,L,mid-P-110),mid-70,cy);
+      g_.font=`800 36px ${F}`; g_.fillStyle=c2; g_.textAlign='right'; g_.fillText(corta(g_,L,mid-P-170),mid-128,cy); ESQ.push([sw?'yo':p.loc,mid-120,cy-38,48]);
       g_.textAlign='center'; g_.fillStyle=j?'#14213d':'#8a93a6'; g_.font=`800 ${j?40:30}px ${F}`; g_.fillText(j?(sw?`${p.gv} - ${p.gl}`:`${p.gl} - ${p.gv}`):'vs.',mid,cy);
-      g_.textAlign='left'; g_.font=`800 36px ${F}`; g_.fillStyle='#14213d'; g_.fillText(corta(g_,V,mid-P-110),mid+70,cy);
+      g_.textAlign='left'; g_.font=`800 36px ${F}`; g_.fillStyle='#14213d'; g_.fillText(corta(g_,V,mid-P-170),mid+128,cy); ESQ.push([sw?p.loc:p.vis,mid+72,cy-38,48]);
       y+=RH+16; }
     if(!P_.length){ g_.fillStyle='#8a93a6'; g_.font=`600 38px ${F}`; g_.textAlign='center'; g_.fillText('No hay partidos cargados',W/2,y+90); g_.textAlign='left'; }
   } else {
@@ -1447,11 +1468,12 @@ async function tnPlacaCv(kind){
       L.forEach((t,i)=>{ if(t.k==='yo'){ g_.fillStyle=c2+'1a'; g_.fillRect(P,y,W-P*2,TR); }
         g_.fillStyle='rgba(0,0,0,.06)'; g_.fillRect(P+24,y,W-P*2-48,2);
         g_.fillStyle='#8a93a6'; g_.font=`800 30px ${F}`; g_.textAlign='center'; g_.fillText(String(i+1),P+44,y+47);
-        g_.textAlign='left'; g_.fillStyle=t.k==='yo'?c2:'#14213d'; g_.font=`${t.k==='yo'?800:700} 30px ${F}`; g_.fillText(corta(g_,tnEq(d,t.k),380),P+90,y+47);
+        g_.textAlign='left'; g_.fillStyle=t.k==='yo'?c2:'#14213d'; g_.font=`${t.k==='yo'?800:700} 30px ${F}`; g_.fillText(corta(g_,tnEq(d,t.k),330),P+142,y+47); ESQ.push([t.k,P+88,y+14,44]);
         g_.textAlign='center'; g_.font=`600 30px ${F}`; g_.fillStyle='#14213d'; [t.pj,t.g,t.e,t.p,(t.gf-t.gc>0?'+':'')+(t.gf-t.gc)].forEach((v,k)=>g_.fillText(String(v),cols[k][1],y+47));
         g_.font=`800 32px ${F}`; g_.fillStyle=c2; g_.fillText(String(t.pts),cols[5][1],y+47); g_.textAlign='left'; y+=TR; });
       y+=10; }
   }
+  for(const e of ESQ) await tnEscCv(g_,d,...e);
   g_.fillStyle='#9aa1b1'; g_.font=`600 24px ${F}`; g_.textAlign='center'; g_.fillText((App.asoc.nombre||'')+' · hecho con Alinea',W/2,H-56); g_.textAlign='left';
   return cv;
 }
@@ -1564,11 +1586,12 @@ function tnImpGo(){ const I=S._imp; if(!I||!I.L.length) return;
   if(L.some(p=>p.gl===undefined||p.gv===undefined||(p.gl==null)!==(p.gv==null))) return toast('Revisá los goles: tienen que ser números y estar los dos o ninguno.');
   const yo=tnNorm(I.yo), modo=I.modo;
   tQ(d=>{ if(modo==='reemplazar') d.partidos=[];
-    const eq=n=>{ if(yo&&tnNorm(n)===yo) return 'yo'; let r=d.rivales.find(r=>tnNorm(r.nombre)===tnNorm(n)); if(!r){ r={id:'r'+tnId(),nombre:n,prov:'',colores:'',fort:'',deb:'',clave:'',corners:'',notas:'',videos:[]}; d.rivales.push(r); } return r.id; };
+    const eq=n=>{ if(yo&&tnNorm(n)===yo) return 'yo'; let r=d.rivales.find(r=>tnNorm(r.nombre)===tnNorm(n)); if(!r){ r={id:'r'+tnId(),nombre:n,escudo:tnEscPrevio(n),prov:'',colores:'',fort:'',deb:'',clave:'',corners:'',notas:'',videos:[]}; d.rivales.push(r); } return r.id; };
     L.forEach(p=>d.partidos.push({id:'p'+tnId(),fecha:p.fecha,hora:p.hora,cancha:p.cancha||'',zona:p.zona||'',loc:eq(p.loc),vis:eq(p.vis),gl:p.gl,gv:p.gv,eval:{}})); },1);
   S._imp=null; App_close(); S.tnT='fixture'; S.tnSolo=!!yo; draw(); toast(L.length+' partidos cargados'); }
 
 const TNX={
+  tnEscArch,tnEscQuitar(){ S._esc=''; SX.tnEscVer(); },tnEscVer(){ const e=U.$('#trEsc'); if(e) e.innerHTML=tnEscPrev({nombre:(U.$('#trN')||{}).value||'?',colores:(U.$('#trC')||{}).value||''}); },
   tnNuevo,tnCrear,tnEqNuevo,tnDatos,tnDatosGo,tnBorrar,tnPartido,tnPartidoGo,tnPartidoDel,tnEqSel,tnRivalVer,tnRivalEd,tnRivalGo,tnRivalDel,tnEvalP,tnPlaca,tnImportar,tnArch,tnLeerTxt,tnImpGo,
   tnAbrir(id){ S.tnA=id; S.tnT=S.tnT||'fixture'; if(S.v!=='torneos') go('torneos'); else { draw(); scrollTo(0,0); } },
   tnCerrar(){ S.tnA=null; draw(); scrollTo(0,0); },
