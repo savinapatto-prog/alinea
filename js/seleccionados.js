@@ -54,8 +54,8 @@ async function all(t){
 }
 async function cargar(){
   const email=String(App.perfil&&App.perfil.email||'').toLowerCase();
-  const [roles,jug,ent,asi,ag,st]=await Promise.all([all('sel_roles'),all('sel_jugadores'),all('sel_entrenamientos'),all('sel_asistencia'),all('sel_agenda').catch(()=>[]),all('sel_staff').catch(()=>[])]);
-  S.rol=roles.find(x=>x.email===email&&x.activo!==false)||null; S.roles=roles; S.ag=ag; S.st=st.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
+  const [roles,jug,ent,asi,ag,st,cv]=await Promise.all([all('sel_roles'),all('sel_jugadores'),all('sel_entrenamientos'),all('sel_asistencia'),all('sel_agenda').catch(()=>[]),all('sel_staff').catch(()=>[]),all('sel_convocatorias').catch(()=>[])]);
+  S.cv=cv; S.rol=roles.find(x=>x.email===email&&x.activo!==false)||null; S.roles=roles; S.ag=ag; S.st=st.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
   S.jug=jug.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
   S.ent=ent.sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
   S.asi=new Map(asi.map(a=>[a.entrenamiento_id+'|'+a.jugador_id,a.estado]));
@@ -93,7 +93,7 @@ async function upd(j,patch,msg){
 /* ---------- cabecera del módulo ---------- */
 const VISTAS=()=>{
   if(!esStaff()) return [{id:'inicio',label:'Inicio'}];
-  return [{id:'inicio',label:'Inicio'},{id:'panel',label:'Panel del Head Coach'},{id:'planteles',label:'Seleccionados'},{id:'entr',label:'Entrenamientos'},{id:'listados',label:'Listados'},{id:'eval',label:'Evaluaciones'},{id:'cuerpo',label:'Cuerpo técnico'}]
+  return [{id:'inicio',label:'Inicio'},{id:'panel',label:'Panel del Head Coach'},{id:'planteles',label:'Seleccionados'},{id:'entr',label:'Entrenamientos'},{id:'listados',label:'Listados'},{id:'eval',label:'Evaluaciones'},{id:'cuerpo',label:'Cuerpo técnico'},{id:'comunicacion',label:'Comunicación'}]
     .filter(v=>v.id==='inicio'||(ve(v.id)&&(v.id!=='panel'||esHC())));
 };
 function go(v){ S.v=v; draw(); scrollTo(0,0); }
@@ -108,7 +108,7 @@ function draw(){
   const vs=VISTAS(); if(!vs.some(v=>v.id===S.v)) S.v='inicio';
   App.setHero('Seleccionados', esStaff()?(R().rol==='entrenador'||R().rol==='pf'?`${ROLES[R().rol]} · ${R().rama?ramaN(R().rama)+' ':''}${R().categoria||'todas las categorías'}`:'Seleccionados provinciales · '+App.asoc.nombre):'Selección '+(App.asoc.ciudad||''));
   App.setSubtabs(vs.length>1?vs:[], S.v, go);
-  const V={inicio:esStaff()?inicio:jugHome,panel,planteles,entr,listados,eval:evalv,cuerpo}[S.v];
+  const V={inicio:esStaff()?inicio:jugHome,panel,planteles,entr,listados,eval:evalv,cuerpo,comunicacion}[S.v];
   S.root.innerHTML=`<div class="sx">${V()}</div>`;
 }
 
@@ -128,7 +128,7 @@ function inicio(){
   if(ve('cuerpo')){ const pa=agendaItems().filter(a=>a.fecha>=hoy()&&a.fecha<=U.iso(U.addDays(new Date(),7))).length;
     const inc=stAct().filter(x=>faltan(x).length||certPend(x)).length;
     T.push({t:'Cuerpo técnico',s:esHC()?'Plantel, agenda y accesos':'Plantel y agenda',i:'staff',c:'#6b4fa0',bg:'#ece6f6',on:"SX.ctab('plantel')",it:[['Plantel',"SX.ctab('plantel')",esHC()&&inc?inc:''],['Agenda',"SX.ctab('agenda')",pa||''],...(esHC()?[['Accesos',"SX.ctab('accesos')",'']]:[])]}); }
-  if(ve('comunicacion')) T.push({dev:1,t:'Comunicación',s:'Todo por WhatsApp',i:'msg',c:'#1f9d55',bg:'#e3f4ea',it:esHC()?[['Avisos'],['Mensajes a los entrenadores']]:[['Mensajes del Head Coach']]});
+  if(ve('comunicacion')) T.push({t:'Comunicación',s:'Convocatorias en PDF por WhatsApp',i:'msg',c:'#1f9d55',bg:'#e3f4ea',on:"SX.go('comunicacion')",it:[['Convocatorias',"SX.go('comunicacion')",(S.cv||[]).length||''],...(cvGrupos().length?[['Nueva convocatoria',"SX.cvNueva()",'']]:[])]});
   if(ve('torneos')) T.push({dev:1,t:'Torneos Argentinos',s:'Fixture, rivales y evaluación',i:'trophy',c:'#d58a1f',bg:'#fbeedb',it:[['Fixture'],['Análisis rival'],['Evaluaciones por partido']]});
   if(ve('planificacion')) T.push({dev:1,t:'Planificación',s:'Plan anual y microciclos',i:'plan',c:'#3a8a8a',bg:'#dff0f0',it:[['Plan anual y microciclos'],['Ejercicios y pizarra']]});
   const rs=ramasVisibles();
@@ -674,6 +674,176 @@ async function agPlaca(){
 }
 async function agCompartir(){ try{ await navigator.share({files:[S._placa]}); }catch(e){ if(e&&e.name!=='AbortError') toast('No se pudo compartir. Probá con "Descargar".'); } }
 function agBajar(){ const a=document.createElement('a'); a.href=S._placaUrl; a.download=S._placa.name; document.body.appendChild(a); a.click(); a.remove(); }
+/* ---------- Comunicación: convocatorias en PDF ---------- */
+const CV_IMP=['Documentación: traer DNI y carnet de la obra social. Quien no la presente no podrá participar.','Menores de edad: presentar la autorización firmada por madre, padre o tutor.','Indumentaria: ropa de entrenamiento, palo, canilleras y protector bucal.','Traslados: a cargo de cada familia, salvo que se avise otra cosa.'].join('\n');
+const cvGrupos=()=>ramasVisibles().flatMap(([r])=>catsVisibles(r).filter(c=>editaGrupo(r,c)).map(c=>[r,c]));
+const cvFecha=f=>{ if(!f) return ''; const d=U.fromIso(f); return U.DIAS_L[d.getDay()]+' '+d.getDate()+' de '+U.MESES[d.getMonth()]; };
+const cvFH=(f,h)=>f?cvFecha(f)+(h?' a las '+hm(h)+' hs':''):'';
+function cvNueva(r,c){
+  const g=cvGrupos(); if(!r){ const def=g.find(([a,b])=>a===S.r&&b===S.c)||g[0]; if(!def) return toast('No tenés seleccionados a cargo.'); [r,c]=def; }
+  const h=hoy(), ents=S.ent.filter(e=>e.rama===r&&e.categoria===c&&!e.suspendido&&e.fecha>=h).slice(0,6);
+  const st=stAct().filter(x=>(x.grupos||[]).includes(r+'|'+c));
+  const yo=App.perfil&&App.perfil.nombre||'';
+  return {rama:r,categoria:c,numero:'',titulo:`Convocatoria ${ramaN(r)} ${c}`,para:'A los clubes afiliados',
+    intro:`Se convoca a ${ao(r,'las siguientes jugadoras','los siguientes jugadores')} para entrenar con el seleccionado ${ramaN(r)} ${c} de ${App.asoc.nombre}.`,
+    lugar:ents[0]&&ents[0].lugar||'',desde_f:ents[0]&&ents[0].fecha||h,desde_h:ents[0]&&hm(ents[0].hora)||'',hasta_f:ents.length?ents[ents.length-1].fecha:h,hasta_h:'',
+    entr:ents.map(e=>({dia:U.cap(cvFecha(e.fecha)),hora:hm(e.hora)+' hs',lugar:e.lugar||''})),
+    staff:st.map(x=>({funcion:x.funcion,nombre:x.nombre})),
+    importante:CV_IMP, jug:S.jug.filter(j=>j.rama===r&&j.categoria===c&&j.estado==='Seleccionado').map(j=>j.id),
+    cols:{club:true,nac:false}, firma_nombre:yo, firma_cargo:esHC()?'Head Coach':(R().rol==='entrenador'?'Entrenador/a':''), emitida:h};
+}
+function comunicacion(){
+  if(S.cvE) return cvEditor();
+  const L=(S.cv||[]).filter(x=>veGrupo(x.rama,x.categoria)).sort((a,b)=>String(b.editado||'').localeCompare(String(a.editado||'')));
+  const pued=cvGrupos().length;
+  return `<div class="sx-top"><div><h2>Comunicación</h2><p>Convocatorias en PDF, listas para mandar por WhatsApp</p></div><div class="sx-sp"></div>${pued?'<button class="sx-btn p" onclick="SX.cvNueva()">+ Nueva convocatoria</button>':''}</div>
+  <div class="sx-card"><h3>Convocatorias</h3>${L.map(x=>{ const d=x.datos||{};
+    return `<div class="sx-row sx-click" onclick="SX.cvAbrir('${x.id}')"><span class="sx-ic" style="background:#e3f4ea;color:#1f9d55;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
+    <div class="t"><b>${esc(d.titulo||'Convocatoria')}</b><div>${esc(grupoTxt(x.rama,x.categoria))} · ${(d.jug||[]).length} ${jws(x.rama)}${d.desde_f?' · '+fCorta(d.desde_f)+(d.hasta_f&&d.hasta_f!==d.desde_f?' al '+fCorta(d.hasta_f):''):''}</div></div><i style="color:var(--muted)">›</i></div>`; }).join('')||`<div class="sx-empty">Todavía no hay convocatorias.${pued?' Tocá "+ Nueva convocatoria" para armar la primera.':''}</div>`}</div>`;
+}
+const cvIn=(k,lab,v,t,ph)=>`<div class="f"><label for="cv_${k}">${lab}</label><input id="cv_${k}" ${t?`type="${t}"`:''} value="${esc(v||'')}" ${ph?`placeholder="${esc(ph)}"`:''} oninput="SX.cvSet('${k}',this.value)"></div>`;
+function cvEditor(){
+  const d=S.cvE, ed=editaGrupo(d.rama,d.categoria), g=cvGrupos();
+  const jugs=S.jug.filter(j=>j.rama===d.rama&&j.categoria===d.categoria&&j.estado!=='Cortado').sort((a,b)=>a.nombre.localeCompare(b.nombre)), sel=new Set(d.jug);
+  const fila=(arr,i,campos)=>`<div class="sx-cvrow">${campos.map(([k,ph,w])=>`<input value="${esc(arr[i][k]||'')}" placeholder="${ph}" style="flex:${w||1}" oninput="SX.cvFila('${arr===d.entr?'entr':'staff'}',${i},'${k}',this.value)">`).join('')}<button class="x" onclick="SX.cvQuitar('${arr===d.entr?'entr':'staff'}',${i})" aria-label="Quitar">✕</button></div>`;
+  return `<div class="sx-top"><div><a class="sx-back" onclick="SX.cvCerrar()">‹ Comunicación</a><h2>${d.id?'Convocatoria':'Nueva convocatoria'}</h2><p>Completá los datos. A la derecha ves cómo queda el PDF.</p></div></div>
+  <div class="sx-cv">
+  <div class="sx-cvf">
+   <div class="sx-card"><h3>Datos</h3>
+    ${d.id?'':`<div class="f"><label for="cv_g">Seleccionado</label><select id="cv_g" onchange="SX.cvGrupo(this.value)">${g.map(([r,c])=>`<option value="${r}|${c}" ${r===d.rama&&c===d.categoria?'selected':''}>${ramaN(r)} ${c}</option>`).join('')}</select></div>`}
+    ${cvIn('titulo','Título',d.titulo)}
+    <div class="pair">${cvIn('numero','Nº de circular',d.numero,'','Opcional')}${cvIn('para','Dirigida a',d.para)}</div>
+    <div class="f"><label for="cv_intro">Texto</label><textarea id="cv_intro" rows="3" oninput="SX.cvSet('intro',this.value)">${esc(d.intro||'')}</textarea></div>
+    ${cvIn('lugar','Lugar',d.lugar,'','Ej. Complejo Provincial de Hockey')}
+    <div class="pair">${cvIn('desde_f','Desde',d.desde_f,'date')}${cvIn('desde_h','Hora',d.desde_h,'time')}</div>
+    <div class="pair">${cvIn('hasta_f','Hasta',d.hasta_f,'date')}${cvIn('hasta_h','Hora',d.hasta_h,'time')}</div></div>
+   <div class="sx-card"><div class="sx-h" style="margin-top:0"><h3 style="margin:0">Entrenamientos</h3><span style="display:flex;gap:6px"><button class="sx-btn sm" onclick="SX.cvTraer()">Traer de Entrenamientos</button><button class="sx-btn sm" onclick="SX.cvAgregar('entr')">+ Agregar</button></span></div>
+    ${d.entr.map((x,i)=>fila(d.entr,i,[['dia','Día y fecha',1.3],['hora','Horario',.7],['lugar','Lugar',1.3]])).join('')||'<p class="sx-note">Sin entrenamientos cargados.</p>'}</div>
+   <div class="sx-card"><div class="sx-h" style="margin-top:0"><h3 style="margin:0">Cuerpo técnico a cargo</h3><button class="sx-btn sm" onclick="SX.cvAgregar('staff')">+ Agregar</button></div>
+    ${d.staff.map((x,i)=>fila(d.staff,i,[['funcion','Función'],['nombre','Nombre',1.4]])).join('')||'<p class="sx-note">No hay nadie del plantel en este seleccionado.</p>'}</div>
+   <div class="sx-card"><h3>Importante</h3><p class="sx-note" style="margin-top:0">Un punto por renglón. Lo que va antes de los dos puntos sale en negrita.</p>
+    <textarea class="sx-cvta" rows="6" oninput="SX.cvSet('importante',this.value)">${esc(d.importante||'')}</textarea></div>
+   <div class="sx-card"><div class="sx-h" style="margin-top:0"><h3 style="margin:0">Convocad${ao(d.rama,'as','os')} · ${sel.size}</h3><span style="display:flex;gap:6px"><button class="sx-btn sm" onclick="SX.cvTodos(1)">Todas</button><button class="sx-btn sm" onclick="SX.cvTodos(0)">Ninguna</button></span></div>
+    <div class="sx-opts" style="margin-bottom:10px"><label><input type="checkbox" ${d.cols.club?'checked':''} onchange="SX.cvCol('club',this.checked)"> Mostrar club</label><label><input type="checkbox" ${d.cols.nac?'checked':''} onchange="SX.cvCol('nac',this.checked)"> Mostrar fecha de nacimiento</label></div>
+    <div class="sx-cvj">${jugs.map(j=>`<label class="${sel.has(j.id)?'on':''}"><input type="checkbox" ${sel.has(j.id)?'checked':''} onchange="SX.cvJug('${j.id}',this.checked)"><span>${esc(j.nombre)}</span><small>${esc(j.club||'')}${j.estado!=='Seleccionado'?' · '+esc(j.estado):''}</small></label>`).join('')}</div></div>
+   <div class="sx-card"><h3>Firma</h3><div class="pair">${cvIn('firma_nombre','Nombre',d.firma_nombre)}${cvIn('firma_cargo','Cargo',d.firma_cargo)}</div>${cvIn('emitida','Fecha de emisión',d.emitida,'date')}</div>
+  </div>
+  <div class="sx-cvp"><div class="sx-cvbar">${ed?'<button class="sx-btn" onclick="SX.cvGuardar()">Guardar</button>':''}<button class="sx-btn p" onclick="SX.cvMandar()">${WA_IC} Mandar PDF</button></div><div id="cvPrev">${cvHtml(d)}</div>
+   ${d.id&&ed?`<button class="btn" style="color:var(--rd);margin-top:10px" onclick="SX.cvBorrar()">Borrar convocatoria</button>`:''}</div>
+  </div>`;
+}
+const cvImpL=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{ const i=x.indexOf(':'); return i>0&&i<40?[x.slice(0,i+1),x.slice(i+1).trim()]:['',x]; });
+const cvJugs=d=>{ const m=new Map(S.jug.map(j=>[j.id,j])); return d.jug.map(id=>m.get(id)).filter(Boolean).sort((a,b)=>a.nombre.localeCompare(b.nombre)); };
+function cvHtml(d){
+  const J=cvJugs(d);
+  return `<div class="sx-paper"><div class="pp-h"><img src="${esc(App.asoc.escudo_url||'')}" alt=""><div><b>${esc(App.asoc.nombre)}</b><span>Seleccionados · ${esc(App.asoc.sigla||'')}</span></div>${d.numero?`<em>Circular Nº ${esc(d.numero)}</em>`:''}</div>
+  <div class="pp-b"><small class="pp-k">CONVOCATORIA</small><h1>${esc(d.titulo)}</h1>${d.para?`<p class="pp-para">${esc(d.para)}</p>`:''}<p>${esc(d.intro)}</p>
+  <div class="pp-box"><div><small>Lugar</small><b>${esc(d.lugar||'—')}</b></div><div><small>Fecha</small><b>${d.desde_f?esc(U.cap(cvFH(d.desde_f,d.desde_h))):'—'}${d.hasta_f&&(d.hasta_f!==d.desde_f||d.hasta_h)?'<br>hasta el '+esc(cvFH(d.hasta_f,d.hasta_h)):''}</b></div></div>
+  ${d.entr.length?`<h4>Entrenamientos</h4><table><tr><th>Día</th><th>Horario</th><th>Lugar</th></tr>${d.entr.map(x=>`<tr><td>${esc(x.dia)}</td><td>${esc(x.hora)}</td><td>${esc(x.lugar)}</td></tr>`).join('')}</table>`:''}
+  ${d.staff.length?`<h4>Cuerpo técnico a cargo</h4><p class="pp-st">${d.staff.filter(x=>x.nombre).map(x=>`<b>${esc(x.funcion)}:</b> ${esc(x.nombre)}`).join('<br>')}</p>`:''}
+  ${cvImpL(d.importante).length?`<h4>Importante</h4><ul>${cvImpL(d.importante).map(([a,b])=>`<li>${a?`<b>${esc(a)}</b> `:''}${esc(b)}</li>`).join('')}</ul>`:''}
+  <h4>${ao(d.rama,'Jugadoras convocadas','Jugadores convocados')} (${J.length})</h4>
+  <table class="pp-j"><tr><th>Nº</th><th>${ao(d.rama,'Jugadora','Jugador')}</th>${d.cols.club?'<th>Club</th>':''}${d.cols.nac?'<th>Nacimiento</th>':''}</tr>${J.map((j,i)=>`<tr><td>${i+1}</td><td>${esc(j.nombre)}</td>${d.cols.club?`<td>${esc(j.club||'')}</td>`:''}${d.cols.nac?`<td>${j.nacimiento?fCorta(j.nacimiento)+'/'+j.nacimiento.slice(0,4):''}</td>`:''}</tr>`).join('')}</table>
+  <div class="pp-f"><span></span><b>${esc(d.firma_nombre||'')}</b><small>${esc(d.firma_cargo||'')}</small></div>
+  <p class="pp-em">Emitida el ${esc(cvFecha(d.emitida||hoy()))} de ${String(d.emitida||hoy()).slice(0,4)}.</p></div></div>`;
+}
+const hex2rgb=h=>{ h=String(h||'').trim().replace('#',''); if(h.length===3) h=h.split('').map(x=>x+x).join(''); const n=parseInt(h||'1C3A5E',16); return [(n>>16)&255,(n>>8)&255,n&255]; };
+let jsPdfP=null;
+const cargaJsPdf=()=>jsPdfP||(jsPdfP=new Promise((ok,no)=>{ if(window.jspdf) return ok(window.jspdf); const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'; s.onload=()=>ok(window.jspdf); s.onerror=()=>{ jsPdfP=null; no(new Error('No pude cargar el generador de PDF. Revisá la conexión.')); }; document.head.appendChild(s); }));
+async function escudoPng(){ const i=await cargaImg(App.asoc.escudo_url); if(!i) return null; const k=300/Math.max(i.naturalWidth||i.width,i.naturalHeight||i.height), cv=document.createElement('canvas'); cv.width=Math.round((i.naturalWidth||i.width)*k); cv.height=Math.round((i.naturalHeight||i.height)*k); cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height); return {u:cv.toDataURL('image/png'),w:cv.width,h:cv.height}; }
+async function cvPdf(d){
+  const {jsPDF}=await cargaJsPdf(), doc=new jsPDF({unit:'mm',format:'a4'}), W=210, M=18, cs=getComputedStyle(document.documentElement);
+  const C1=hex2rgb(cs.getPropertyValue('--n1')), C2=hex2rgb(cs.getPropertyValue('--n2')), TX=[20,33,61], GR=[95,103,120], LN=[222,226,234];
+  const esc_=await escudoPng(); let y=0;
+  const cab=()=>{ doc.setFillColor(...C2); doc.rect(0,0,W,30,'F'); doc.setFillColor(...C1); doc.rect(0,28,W,2,'F');
+    if(esc_){ const h=22, w=esc_.w/esc_.h*h; doc.addImage(esc_.u,'PNG',M,4,w,h); }
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(App.asoc.nombre||'',M+30,14);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.text('Seleccionados · '+(App.asoc.sigla||''),M+30,20);
+    if(d.numero){ doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.text('CIRCULAR Nº '+d.numero,W-M,14,{align:'right'}); }
+    y=42; };
+  const lugar=h=>{ if(y+h>275){ doc.addPage(); cab(); } };
+  const tit=t=>{ lugar(16); doc.setTextColor(...C2); doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.text(t.toUpperCase(),M,y); doc.setDrawColor(...C2); doc.setLineWidth(.5); doc.line(M,y+1.8,M+doc.getTextWidth(t.toUpperCase()),y+1.8); y+=8; };
+  const parr=(t,sz,col,bold)=>{ doc.setFont('helvetica',bold?'bold':'normal'); doc.setFontSize(sz); doc.setTextColor(...col); doc.splitTextToSize(String(t||''),W-M*2).forEach(l=>{ lugar(6); doc.text(l,M,y); y+=sz*.45; }); };
+  const tabla=(head,rows,ws)=>{ const rh=7.2, x0=M, tw=W-M*2;
+    const hdr=()=>{ doc.setFillColor(...C2); doc.rect(x0,y,tw,rh,'F'); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); let x=x0; head.forEach((h,i)=>{ doc.text(h,x+2.5,y+4.9); x+=ws[i]*tw; }); y+=rh; };
+    lugar(rh*2); hdr();
+    rows.forEach((r,k)=>{ if(y+rh>275){ doc.addPage(); cab(); hdr(); }
+      if(k%2){ doc.setFillColor(245,246,250); doc.rect(x0,y,tw,rh,'F'); }
+      doc.setDrawColor(...LN); doc.setLineWidth(.2); doc.line(x0,y+rh,x0+tw,y+rh);
+      doc.setTextColor(...TX); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); let x=x0;
+      r.forEach((c,i)=>{ const mw=ws[i]*tw-4; let s=String(c==null?'':c); while(s.length>1&&doc.getTextWidth(s)>mw) s=s.slice(0,-1); doc.text(s,x+2.5,y+4.9); x+=ws[i]*tw; }); y+=rh; });
+    y+=6; };
+  cab();
+  doc.setTextColor(...C2); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('CONVOCATORIA',M,y); y+=8;
+  parr(d.titulo,19,TX,true); y+=1.5;
+  if(d.para){ parr(d.para,10.5,GR,false); y+=2; }
+  parr(d.intro,10.5,TX,false); y+=4;
+  // recuadro lugar y fecha
+  const fecha=(d.desde_f?U.cap(cvFH(d.desde_f,d.desde_h)):'—')+(d.hasta_f&&(d.hasta_f!==d.desde_f||d.hasta_h)?'\nhasta el '+cvFH(d.hasta_f,d.hasta_h):'');
+  doc.setFontSize(10.5); const lw=(W-M*2)/2-10, l1=doc.splitTextToSize(d.lugar||'—',lw), l2=doc.splitTextToSize(fecha,lw), bh=12+Math.max(l1.length,l2.length)*5;
+  lugar(bh+4); doc.setFillColor(243,244,248); doc.roundedRect(M,y,W-M*2,bh,3,3,'F'); doc.setFillColor(...C2); doc.rect(M,y,1.6,bh,'F');
+  doc.setTextColor(...GR); doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.text('LUGAR',M+6,y+7); doc.text('FECHA',M+6+(W-M*2)/2,y+7);
+  doc.setTextColor(...TX); doc.setFontSize(10.5); doc.text(l1,M+6,y+13); doc.text(l2,M+6+(W-M*2)/2,y+13); y+=bh+9;
+  if(d.entr.length){ tit('Entrenamientos'); tabla(['Día','Horario','Lugar'],d.entr.map(x=>[x.dia,x.hora,x.lugar]),[.38,.2,.42]); }
+  const st=d.staff.filter(x=>x.nombre); if(st.length){ tit('Cuerpo técnico a cargo'); st.forEach(x=>{ lugar(6); doc.setFontSize(10.5); doc.setTextColor(...TX); doc.setFont('helvetica','bold'); const f=(x.funcion||'')+': ', fw=doc.getTextWidth(f); doc.text(f,M,y); doc.setFont('helvetica','normal'); doc.text(x.nombre,M+fw,y); y+=5.6; }); y+=4; }
+  const imp=cvImpL(d.importante); if(imp.length){ tit('Importante'); imp.forEach(([a,b])=>{ doc.setFontSize(10.5); doc.setTextColor(...TX); const tw=W-M*2-5;
+      doc.setFont('helvetica','bold'); const aw=a?doc.getTextWidth(a+' '):0; doc.setFont('helvetica','normal');
+      const first=doc.splitTextToSize(b,tw-aw)[0]||'', rest=doc.splitTextToSize(b.slice(first.length).trim(),tw);
+      lugar(6); doc.setFillColor(...C2); doc.circle(M+1.2,y-1.3,.9,'F');
+      if(a){ doc.setFont('helvetica','bold'); doc.text(a,M+5,y); doc.setFont('helvetica','normal'); } doc.text(first,M+5+aw,y); y+=5.2;
+      rest.forEach(l=>{ if(!l) return; lugar(6); doc.text(l,M+5,y); y+=5.2; }); y+=1.2; }); y+=3; }
+  const J=cvJugs(d); tit(ao(d.rama,'Jugadoras convocadas','Jugadores convocados')+' ('+J.length+')');
+  const head=['Nº',ao(d.rama,'Jugadora','Jugador')], ws=[.08]; const rest=1-.08-(d.cols.club?.32:0)-(d.cols.nac?.2:0); ws.push(rest);
+  if(d.cols.club){ head.push('Club'); ws.push(.32); } if(d.cols.nac){ head.push('Nacimiento'); ws.push(.2); }
+  tabla(head,J.map((j,i)=>[i+1,j.nombre,...(d.cols.club?[j.club||'']:[]),...(d.cols.nac?[j.nacimiento?j.nacimiento.slice(8,10)+'/'+j.nacimiento.slice(5,7)+'/'+j.nacimiento.slice(0,4):'']:[])]),ws);
+  lugar(34); y+=12; doc.setDrawColor(...GR); doc.setLineWidth(.3); doc.line(W-M-70,y,W-M,y); y+=5;
+  doc.setTextColor(...TX); doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.text(d.firma_nombre||'',W-M-35,y,{align:'center'}); y+=5;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...GR); doc.text(d.firma_cargo||'',W-M-35,y,{align:'center'}); y+=10;
+  doc.setFontSize(9.5); doc.text('Emitida el '+cvFecha(d.emitida||hoy())+' de '+String(d.emitida||hoy()).slice(0,4)+'.',M,y);
+  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8.5); doc.setTextColor(150,156,170); doc.setFont('helvetica','normal');
+    doc.text((App.asoc.nombre||'')+' · hecho con Alinea',M,289); doc.text('Página '+i+' de '+n,W-M,289,{align:'right'}); }
+  return doc.output('blob');
+}
+const cvNom=d=>(d.titulo||'Convocatoria').replace(/[\\/:*?"<>|]/g,'').trim()+'.pdf';
+const cvWa=d=>[`*${d.titulo}*`,d.lugar?`📍 ${d.lugar}`:'',d.desde_f?`📅 ${U.cap(cvFH(d.desde_f,d.desde_h))}${d.hasta_f&&d.hasta_f!==d.desde_f?' al '+cvFH(d.hasta_f,d.hasta_h):''}`:'',`Te mandamos la convocatoria en PDF con ${ao(d.rama,'las convocadas','los convocados')} y toda la información.`,`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n');
+async function cvMandar(){
+  const d=S.cvE; if(!d.jug.length) return toast('Elegí al menos '+ao(d.rama,'una jugadora','un jugador')+'.');
+  openS(`<h2>Mandar convocatoria</h2><p class="sub3">Armando el PDF…</p>`);
+  let blob; try{ blob=await cvPdf(d); }catch(e){ App_close(); return fail(e); }
+  const f=new File([blob],cvNom(d),{type:'application/pdf'}), url=URL.createObjectURL(blob); S._cvF=f; S._cvU=url;
+  const comp=!!(navigator.canShare&&navigator.canShare({files:[f]}));
+  openS(`<h2>Mandar convocatoria</h2><p class="sub3">${comp?'Tocá "Compartir" y elegí WhatsApp.':'Descargá el PDF y adjuntalo en WhatsApp.'}</p>
+   <div class="sx-pdfok"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><div><b>${esc(f.name)}</b><span>${Math.max(1,Math.round(blob.size/1024))} KB · <a href="${url}" target="_blank" rel="noopener">Ver PDF</a></span></div></div>
+   <div class="actions" style="flex-wrap:wrap;gap:10px;justify-content:flex-end">
+    <a class="btn" href="${url}" download="${esc(f.name)}">Descargar</a>
+    ${comp?'<button class="btn primary" onclick="SX.cvCompartir()">Compartir</button>':`<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cvWa(d))}" onclick="SX.cvBajar()">Descargar y abrir WhatsApp</a>`}</div>`);
+}
+async function cvCompartir(){ try{ await navigator.share({files:[S._cvF],text:cvWa(S.cvE)}); }catch(e){ if(e&&e.name!=='AbortError') toast('No se pudo compartir. Probá con "Descargar".'); } }
+function cvBajar(){ const a=document.createElement('a'); a.href=S._cvU; a.download=S._cvF.name; document.body.appendChild(a); a.click(); a.remove(); }
+function cvPrev(){ const p=U.$('#cvPrev'); if(p) p.innerHTML=cvHtml(S.cvE); }
+async function cvGuardar(){
+  const d=S.cvE, row={rama:d.rama,categoria:d.categoria,datos:Object.assign({},d,{id:undefined})};
+  try{ const q=d.id?Net.sb.from('sel_convocatorias').update(row).eq('id',d.id):Net.sb.from('sel_convocatorias').insert(Object.assign({asociacion_id:App.asoc.id},row));
+    const {data,error}=await q.select(); if(error) throw error; const x=data[0]; d.id=x.id; S.cv=(S.cv||[]).filter(y=>y.id!==x.id).concat(x); draw(); toast('Convocatoria guardada'); }catch(e){ fail(e); }
+}
+async function cvBorrar(){ const d=S.cvE; if(!d.id||!confirmar('¿Borrar esta convocatoria?')) return;
+  try{ const {error}=await Net.sb.from('sel_convocatorias').delete().eq('id',d.id); if(error) throw error; S.cv=S.cv.filter(y=>y.id!==d.id); S.cvE=null; draw(); toast('Borrada'); }catch(e){ fail(e); } }
+const CV={
+  cvNueva(){ const d=cvNueva(); if(!d) return; S.cvE=d; go('comunicacion'); },
+  cvAbrir(id){ const x=(S.cv||[]).find(y=>y.id===id); if(!x) return; S.cvE=Object.assign(cvNueva(x.rama,x.categoria)||{},x.datos||{},{id:x.id,rama:x.rama,categoria:x.categoria}); S.cvE.entr=S.cvE.entr||[]; S.cvE.staff=S.cvE.staff||[]; S.cvE.cols=S.cvE.cols||{club:true}; draw(); scrollTo(0,0); },
+  cvCerrar(){ S.cvE=null; draw(); scrollTo(0,0); },
+  cvGrupo(v){ const [r,c]=v.split('|'); S.cvE=cvNueva(r,c); draw(); },
+  cvSet(k,v){ S.cvE[k]=v; cvPrev(); },
+  cvFila(t,i,k,v){ S.cvE[t][i][k]=v; cvPrev(); },
+  cvAgregar(t){ S.cvE[t].push(t==='entr'?{dia:'',hora:'',lugar:S.cvE.lugar||''}:{funcion:'',nombre:''}); draw(); },
+  cvQuitar(t,i){ S.cvE[t].splice(i,1); draw(); },
+  cvTraer(){ const d=S.cvE, e=S.ent.filter(x=>x.rama===d.rama&&x.categoria===d.categoria&&!x.suspendido&&x.fecha>=(d.desde_f||hoy())&&(!d.hasta_f||x.fecha<=d.hasta_f));
+    if(!e.length) return toast('No hay entrenamientos cargados en esas fechas.'); d.entr=e.map(x=>({dia:U.cap(cvFecha(x.fecha)),hora:hm(x.hora)+' hs',lugar:x.lugar||''})); draw(); toast(e.length+' entrenamientos'); },
+  cvJug(id,on){ const s=new Set(S.cvE.jug); on?s.add(id):s.delete(id); S.cvE.jug=[...s]; draw(); },
+  cvTodos(on){ const d=S.cvE; d.jug=on?S.jug.filter(j=>j.rama===d.rama&&j.categoria===d.categoria&&j.estado!=='Cortado').map(j=>j.id):[]; draw(); },
+  cvCol(k,on){ S.cvE.cols[k]=on; cvPrev(); },
+  cvMandar,cvCompartir,cvBajar,cvGuardar,cvBorrar
+};
 function agenda(tabs){
   const h=hoy(), V=S.agV||'semana', F=S.agF||h, [r0,r1]=agRango(), all=agFil(agendaItems()), en=all.filter(a=>a.fecha>=r0&&a.fecha<=r1);
   const dia=k=>en.filter(a=>a.fecha===k);
@@ -808,7 +978,7 @@ function enVivo(){
 }
 
 window.App_close=()=>{ App.closeSheet(); S.sheet=null; };
-window.SX={go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
+window.SX={...CV,go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   rama(k){ S.r=k; if(!catsVisibles(k).includes(S.c)) S.c=catsVisibles(k)[0]; draw(); },
   cat(c){ S.c=c; draw(); },
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
