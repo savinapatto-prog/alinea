@@ -356,3 +356,14 @@ button.sx-wabig{border:0;cursor:pointer;font:inherit;font-weight:700}
 @media (max-width:640px){.sx-crb{gap:6px}.sx-crb button,.sx-crotra{font-size:14px;padding:9px 2px}.sx-crt button{font-size:14px;padding:10px 4px}}
 .sx-crb.wr{display:flex;flex-wrap:wrap}.sx-crb.wr button{padding:9px 16px;min-height:42px}
 @media (max-width:640px){.sx-crtop h2{font-size:23px}.sx-crt button{font-size:13px}.sx-crb.wr button{padding:8px 13px}.sx-crotra,.sx-crb button{font-size:13.5px}}
+/* concentración: horarios por día */
+.sx-cdl{display:flex;flex-direction:column;gap:6px}
+.sx-cd{display:flex;align-items:center;gap:12px;background:#f6f7fa;border-radius:14px;padding:8px 10px}
+.sx-cdd{width:52px;flex:none;text-align:center;color:var(--n1)}.sx-cdd small{display:block;font-size:11px;font-weight:700;opacity:.8}.sx-cdd b{font-size:16px}
+.sx-cdh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:0}
+.sx-cdt{display:inline-flex;align-items:center;gap:4px;background:var(--n1);color:#fff;border-radius:99px;padding:6px 6px 6px 12px;font-weight:700;font-size:14.5px}
+.sx-cdt button{border:0;background:rgba(255,255,255,.2);color:#fff;width:22px;height:22px;border-radius:50%;font-size:11px;line-height:1;cursor:pointer}
+.sx-cdadd{position:relative;display:inline-flex;align-items:center;border:1.5px dashed var(--line-2);background:#fff;color:var(--n2);border-radius:99px;padding:6px 12px;font-weight:700;font-size:14px;cursor:pointer;overflow:hidden}
+.sx-cdadd input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0}
+.sx-cdadd input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sx-crcal b{font-size:17px!important;white-space:nowrap}.sx-cdl+.sx-btn,.sx-cdl{margin-bottom:12px}@media (max-width:640px){.sx-crcal b{font-size:14px!important}}

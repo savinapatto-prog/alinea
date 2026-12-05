@@ -282,12 +282,21 @@ function crHasta(c){ const f=U.fromIso(c.fecha);
   if(c.hasta==='2m') return U.iso(new Date(f.getFullYear(),f.getMonth()+2,f.getDate()));
   if(c.hasta==='sem') return U.iso(f.getMonth()<6?new Date(f.getFullYear(),5,30):new Date(f.getFullYear(),11,31));
   return c.hastaF||c.fecha; }
+const concDias=c=>{ const L=[]; for(let d=U.fromIso(c.fecha);U.iso(d)<=c.cHasta&&L.length<21;d=U.addDays(d,1)) L.push(U.iso(d)); return L; };
+function concAjustar(){ const c=S.cr; if(!c.cHasta||c.cHasta<c.fecha) c.cHasta=U.iso(U.addDays(U.fromIso(c.fecha),2)); c.cHoras=c.cHoras||{};
+  const ds=concDias(c), base=(ds.map(f=>c.cHoras[f]).find(x=>x&&x.length)||['10:00','17:00']).slice(); ds.forEach(f=>{ if(!c.cHoras[f]) c.cHoras[f]=base.slice(); }); }
 function crFilas(){ const c=S.cr, hora=c.hora, lugar=(c.lugar||'').trim(), rows=[];
+  if(c.tipo==='Concentración'){ const ds=concDias(c);
+    ds.forEach(f=>(c.cHoras[f]||[]).slice().sort().forEach(h=>c.cats.forEach(cat=>{ if(!entGrupo(S.r,cat).some(e=>e.fecha===f&&hm(e.hora)===h)) rows.push({asociacion_id:App.asoc.id,rama:S.r,categoria:cat,fecha:f,hora:h,lugar:lugar||null,tipo:'Concentración',descripcion:(c.desc||'').trim()||null,rival:null}); })));
+    return {rows,fechas:ds}; }
   const fechas=[]; if(!c.rep) fechas.push(c.fecha); else { const fin=crHasta(c); for(let d=U.fromIso(c.fecha);U.iso(d)<=fin&&fechas.length<400;d=U.addDays(d,1)) if(c.dias.includes((d.getDay()+6)%7)) fechas.push(U.iso(d)); }
   fechas.forEach(f=>c.cats.forEach(cat=>{ if(!entGrupo(S.r,cat).some(e=>e.fecha===f&&hm(e.hora)===hora)) rows.push({asociacion_id:App.asoc.id,rama:S.r,categoria:cat,fecha:f,hora,lugar:lugar||null,tipo:c.tipo,descripcion:(c.desc||'').trim()||null,rival:c.tipo==='Amistoso'&&(c.rival||'').trim()||null}); }));
   return {rows,fechas}; }
 const crNom=(t,n)=>t==='Amistoso'?(n===1?'amistoso':'amistosos'):t==='Concentración'?(n===1?'concentración':'concentraciones'):(n===1?'entrenamiento':'entrenamientos');
 function crResumen(){ const c=S.cr, {rows}=crFilas(), n=rows.length, f=U.fromIso(c.fecha), esHoy=c.fecha===hoy();
+  if(c.tipo==='Concentración'){ const ds=concDias(c), turnos=ds.reduce((a,x)=>a+(c.cHoras[x]||[]).length,0), R_=U.$('#crRes'), B=U.$('#crBtn'), ff=U.fromIso(c.cHasta);
+    if(R_) R_.innerHTML=`<b>Concentración de ${U.plural(ds.length,'día','días')}</b><span>${n?esc([`Del ${U.DIAS[f.getDay()]} ${fCorta(c.fecha)} al ${U.DIAS[ff.getDay()]} ${fCorta(c.cHasta)}`,U.plural(turnos,'turno','turnos')+' de entrenamiento',(c.lugar||'').trim(),c.cats.length>1?c.cats.length+' seleccionados':''].filter(Boolean).join(' · ')):c.cats.length?(turnos?'Ya existen esos horarios.':'Poné al menos un horario.'):'Elegí al menos un seleccionado.'}</span>`;
+    if(B){ B.disabled=!n; B.textContent=n?`Crear concentración (${U.plural(turnos,'turno','turnos')})`:'Crear'; } return; }
   const det=[`Desde ${esHoy?'Hoy':U.cap(U.DIAS[f.getDay()])} ${fCorta(c.fecha)}`,c.hora,(c.lugar||'').trim(),c.rep?'hasta '+fCorta(crHasta(c))+'/'+crHasta(c).slice(0,4):'',c.cats.length>1?c.cats.length+' seleccionados':''].filter(Boolean).join(' · ');
   const R_=U.$('#crRes'), B=U.$('#crBtn');
   if(R_) R_.innerHTML=`<b>${n?n+' '+crNom(c.tipo,n):'Nada para crear'}</b><span>${n?esc(det):c.cats.length?'Ya existen en esas fechas y horario.':'Elegí al menos un seleccionado.'}</span>`;
@@ -299,24 +308,36 @@ function crUI(){
   U.$('#crUI').innerHTML=`
   <div class="sx-crt">${TIPOS_E.map(t=>`<button aria-pressed="${c.tipo===t}" onclick="SX.crSet('tipo','${t}')">${t}</button>`).join('')}</div>
   ${cs.length>1?`<div class="sx-crc">${sec('grupo','Seleccionados')}<div class="sx-crb wr">${cs.map(x=>`<button aria-pressed="${c.cats.includes(x)}" onclick="SX.crCat('${x}')">${x}</button>`).join('')}</div></div>`:''}
-  <div class="sx-crc">${sec('cal','Día')}
+  <div class="sx-crc">${c.tipo==='Concentración'?concUI(sec,dias,h):`${sec('cal','Día')}
    <div class="sx-crb dias">${dias.map((f,i)=>{ const d=U.fromIso(f); return `<button aria-pressed="${c.fecha===f}" onclick="SX.crSet('fecha','${f}')"><small>${i?U.DIAS[d.getDay()].toUpperCase():'HOY'}</small><b>${d.getDate()}</b></button>`; }).join('')}
     <label class="sx-crcal" aria-pressed="${fueraDias}">${fueraDias?`<small>${U.DIAS[U.fromIso(c.fecha).getDay()].toUpperCase()}</small><b>${U.fromIso(c.fecha).getDate()}/${U.fromIso(c.fecha).getMonth()+1}</b>`:icS('calp')}<input type="date" min="${h}" value="${c.fecha}" onchange="if(this.value)SX.crSet('fecha',this.value)" aria-label="Elegir otra fecha"></label></div>
    ${sec('hora','Hora')}
-   <div class="sx-crb">${HORAS.map(x=>`<button aria-pressed="${c.hora===x}" onclick="SX.crSet('hora','${x}')">${x}</button>`).join('')}<label class="sx-crotra" aria-pressed="${otraH}"><span>${otraH?c.hora:'Otra'}</span><input type="time" value="${c.hora}" onchange="if(this.value)SX.crSet('hora',this.value)" aria-label="Otra hora"></label></div>
+   <div class="sx-crb">${HORAS.map(x=>`<button aria-pressed="${c.hora===x}" onclick="SX.crSet('hora','${x}')">${x}</button>`).join('')}<label class="sx-crotra" aria-pressed="${otraH}"><span>${otraH?c.hora:'Otra'}</span><input type="time" value="${c.hora}" onchange="if(this.value)SX.crSet('hora',this.value)" aria-label="Otra hora"></label></div>`}
    ${sec('lugar','Lugar')}
    ${lugs.length?`<div class="sx-crb wr">${lugs.map(x=>`<button aria-pressed="${c.lugar===x}" onclick="SX.crSet('lugar',${esc(JSON.stringify(x))})">${esc(x)}</button>`).join('')}</div>`:''}
    <input class="sx-cri" value="${esc(c.lugar||'')}" placeholder="Escribí el lugar" oninput="SX.crTxt('lugar',this.value)">
    ${c.tipo==='Amistoso'?`${sec('grupo','Rival',' <i>· opcional</i>')}<input class="sx-cri" value="${esc(c.rival||'')}" placeholder="Ej. Selección de Tucumán" oninput="SX.crTxt('rival',this.value)">`:''}</div>
   <div class="sx-crc">${sec('desc','Descripción',' <i>· opcional</i>')}<input class="sx-cri" value="${esc(c.desc||'')}" placeholder="Qué se va a trabajar" oninput="SX.crTxt('desc',this.value)"></div>
-  <div class="sx-crc">${sec('rep','Repetir',`<label class="sx-sw"><input type="checkbox" ${c.rep?'checked':''} onchange="SX.crSet('rep',this.checked)" aria-label="Repetir"><i></i></label>`)}<p class="sx-crsub">Crear varios de una vez</p>
+  ${c.tipo==='Concentración'?'':`<div class="sx-crc">${sec('rep','Repetir',`<label class="sx-sw"><input type="checkbox" ${c.rep?'checked':''} onchange="SX.crSet('rep',this.checked)" aria-label="Repetir"><i></i></label>`)}<p class="sx-crsub">Crear varios de una vez</p>
    ${c.rep?`<div class="sx-crb sem">${DLET.map((l,i)=>`<button aria-pressed="${c.dias.includes(i)}" onclick="SX.crDia(${i})" aria-label="${U.DIAS_L[(i+1)%7]}">${l}</button>`).join('')}</div>
    <div class="sx-crh" style="margin-top:12px"><b>Hasta</b></div>
-   <div class="sx-crb">${[['mes','Fin de mes'],['2m','2 meses'],['sem','Semestre']].map(([k,n])=>`<button aria-pressed="${c.hasta===k}" onclick="SX.crSet('hasta','${k}')">${n}</button>`).join('')}<label class="sx-crotra" aria-pressed="${c.hasta==='fecha'}"><span>${c.hasta==='fecha'&&c.hastaF?fCorta(c.hastaF):'Fecha'}</span><input type="date" min="${c.fecha}" value="${c.hastaF||c.fecha}" onchange="if(this.value){SX.crSet('hastaF',this.value);SX.crSet('hasta','fecha');}" aria-label="Hasta una fecha"></label></div>`:''}</div>
+   <div class="sx-crb">${[['mes','Fin de mes'],['2m','2 meses'],['sem','Semestre']].map(([k,n])=>`<button aria-pressed="${c.hasta===k}" onclick="SX.crSet('hasta','${k}')">${n}</button>`).join('')}<label class="sx-crotra" aria-pressed="${c.hasta==='fecha'}"><span>${c.hasta==='fecha'&&c.hastaF?fCorta(c.hastaF):'Fecha'}</span><input type="date" min="${c.fecha}" value="${c.hastaF||c.fecha}" onchange="if(this.value){SX.crSet('hastaF',this.value);SX.crSet('hasta','fecha');}" aria-label="Hasta una fecha"></label></div>`:''}</div>`}
   <div class="sx-crres" id="crRes"></div>
   <button class="sx-crgo" id="crBtn" onclick="SX.crearGo(this)">Crear</button>
   <button class="btn" style="width:100%;margin-top:8px" onclick="App_close()">Cancelar</button>`;
   crResumen();
+}
+function concUI(sec,dias,h){ const c=S.cr; concAjustar(); const ds=concDias(c), fin=[1,2,3,4].map(i=>U.iso(U.addDays(U.fromIso(c.fecha),i))), finFuera=!fin.includes(c.cHasta)&&c.cHasta!==c.fecha;
+  const db=(f,k,lbl)=>{ const d=U.fromIso(f); return `<button aria-pressed="${(k==='fecha'?c.fecha:c.cHasta)===f}" onclick="SX.crSet('${k==='fecha'?'fecha':'cHasta'}','${f}')"><small>${lbl||U.DIAS[d.getDay()].toUpperCase()}</small><b>${d.getDate()}</b></button>`; };
+  const cal=(k,v,fuera,min)=>`<label class="sx-crcal" aria-pressed="${fuera}">${fuera?`<small>${U.DIAS[U.fromIso(v).getDay()].toUpperCase()}</small><b>${U.fromIso(v).getDate()}/${U.fromIso(v).getMonth()+1}</b>`:icS('calp')}<input type="date" min="${min}" value="${v}" onchange="if(this.value)SX.crSet('${k}',this.value)" aria-label="Elegir fecha"></label>`;
+  return `${sec('cal','Empieza')}<div class="sx-crb dias">${dias.map((f,i)=>db(f,'fecha',i?'':'HOY')).join('')}${cal('fecha',c.fecha,!dias.includes(c.fecha),h)}</div>
+   ${sec('cal','Termina')}<div class="sx-crb dias">${db(c.fecha,'cHasta','MISMO')}${fin.map(f=>db(f,'cHasta')).join('')}${cal('cHasta',c.cHasta,finFuera,c.fecha)}</div>
+   ${sec('hora','Horarios de entrenamiento')}<p class="sx-crsub" style="margin-top:-4px">Uno o varios por día (por ejemplo, mañana y tarde).</p>
+   <div class="sx-cdl">${ds.map(f=>{ const d=U.fromIso(f), H=(c.cHoras[f]||[]).slice().sort();
+     return `<div class="sx-cd"><div class="sx-cdd"><small>${U.DIAS[d.getDay()].toUpperCase()}</small><b>${d.getDate()}/${d.getMonth()+1}</b></div>
+     <div class="sx-cdh">${H.map(x=>`<span class="sx-cdt">${x}<button onclick="SX.cQuitar('${f}','${x}')" aria-label="Quitar ${x}">✕</button></span>`).join('')||'<span class="sx-libre">Sin entrenamiento</span>'}
+     <label class="sx-cdadd">+ Hora<input type="time" onchange="if(this.value)SX.cAgregar('${f}',this.value)" aria-label="Agregar horario el ${U.fmtDia(f)}"></label></div></div>`; }).join('')}</div>
+   ${ds.length>1?`<button class="sx-btn sm" style="margin-top:8px" onclick="SX.cCopiar()">Usar los horarios del ${U.DIAS_L[U.fromIso(c.fecha).getDay()]} en todos los días</button>`:''}`;
 }
 function crear(){
   const cs=catsVisibles(S.r).filter(x=>editaGrupo(S.r,x)); if(!cs.length) return toast('No tenés seleccionados a cargo.');
@@ -330,18 +351,23 @@ async function crearGo(b){
   const {rows}=crFilas(); if(!rows.length) return toast('No hay nada para crear.');
   b.disabled=true;
   try{ const {data,error}=await Net.sb.from('sel_entrenamientos').insert(rows).select(); if(error) throw error; S.ent=S.ent.concat(data).sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora))); draw(); const c=S.cr, n=data.length, txt=crWa(c,data);
-    openS(`<h2>¡Listo! ${U.cap(U.plural(n,crNom(c.tipo,1),crNom(c.tipo,2)))}</h2><p class="sub3">Avisales por WhatsApp. Este es el mensaje:</p><div class="sx-wa">${esc(txt)}</div>
+    openS(`<h2>¡Listo! ${c.tipo==='Concentración'?'Concentración creada':U.cap(U.plural(n,crNom(c.tipo,1),crNom(c.tipo,2)))}</h2><p class="sub3">Avisales por WhatsApp. Este es el mensaje:</p><div class="sx-wa">${esc(txt)}</div>
     <div class="actions" style="margin-top:14px"><button class="btn" onclick="App_close()">Cerrar</button><a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Mandar por WhatsApp</a></div>`); }
   catch(e){ b.disabled=false; fail(e); }
 }
-function crWa(c,data){ const fs=[...new Set(data.map(e=>e.fecha))].sort(), cats=[...new Set(data.map(e=>e.categoria))], e=data[0];
+function crWa(c,data){
+  if(c.tipo==='Concentración'){ const cats=[...new Set(data.map(e=>e.categoria))], by={}; data.forEach(e=>{ const L=by[e.fecha]=by[e.fecha]||[]; if(!L.includes(hm(e.hora))) L.push(hm(e.hora)); }); const fs=Object.keys(by).sort();
+    return [`*SELECCIÓN ${(App.asoc.ciudad||'').toUpperCase()} ${ramaN(S.r).toUpperCase()} ${cats.join(' / ').toUpperCase()}*`,`Concentración del ${U.fmtDia(fs[0])} al ${U.fmtDia(fs[fs.length-1])}`,data[0].lugar?`📍 ${data[0].lugar}`:'','',...fs.map(f=>`📅 ${U.cap(U.fmtDia(f))}: ${by[f].sort().join(' y ')} hs`),data[0].descripcion?`\n📝 ${data[0].descripcion}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(x=>x!==null&&x!==undefined).join('\n').replace(/\n{3,}/g,'\n\n'); } const fs=[...new Set(data.map(e=>e.fecha))].sort(), cats=[...new Set(data.map(e=>e.categoria))], e=data[0];
   return [`*SELECCIÓN ${(App.asoc.ciudad||'').toUpperCase()} ${ramaN(S.r).toUpperCase()} ${cats.join(' / ').toUpperCase()}*`,
     `${c.tipo==='Amistoso'?'Amistoso'+(e.rival?' vs. '+e.rival:''):c.tipo}${fs.length>1?'s':''}:`,
     ...fs.slice(0,12).map(f=>`📅 ${U.cap(U.fmtDia(f))} · ${hm(e.hora)} hs`),fs.length>12?`…y ${fs.length-12} más`:'',
     e.lugar?`📍 ${e.lugar}`:'',e.descripcion?`📝 ${e.descripcion}`:'',`— ${App.asoc.sigla||App.asoc.nombre} · Seleccionados`].filter(Boolean).join('\n'); }
 const CRX={
-  crSet(k,v){ const c=S.cr; c[k]=v; if(k==='fecha'){ const d=(U.fromIso(v).getDay()+6)%7; if(!c.rep) c.dias=[d]; if(c.hastaF&&c.hastaF<v) c.hastaF=''; } crUI(); },
+  crSet(k,v){ const c=S.cr; c[k]=v; if(k==='fecha'&&c.cHasta&&c.cHasta<v) c.cHasta=U.iso(U.addDays(U.fromIso(v),2)); if(k==='fecha'){ const d=(U.fromIso(v).getDay()+6)%7; if(!c.rep) c.dias=[d]; if(c.hastaF&&c.hastaF<v) c.hastaF=''; } crUI(); },
   crTxt(k,v){ S.cr[k]=v; crResumen(); const L=U.$('#crUI'); if(k==='lugar'&&L) L.querySelectorAll('.sx-crc .sx-crb button').forEach(b=>{ if(b.getAttribute('onclick').includes("'lugar'")) b.setAttribute('aria-pressed',String(b.textContent===v)); }); },
+  cAgregar(f,h){ const L=S.cr.cHoras[f]=S.cr.cHoras[f]||[]; if(!L.includes(h)) L.push(h); crUI(); },
+  cQuitar(f,h){ S.cr.cHoras[f]=(S.cr.cHoras[f]||[]).filter(x=>x!==h); crUI(); },
+  cCopiar(){ const c=S.cr, b=(c.cHoras[c.fecha]||[]).slice(); concDias(c).forEach(f=>c.cHoras[f]=b.slice()); crUI(); toast('Horarios copiados'); },
   crCat(x){ const c=S.cr, i=c.cats.indexOf(x); i>=0?c.cats.splice(i,1):c.cats.push(x); crUI(); },
   crDia(i){ const c=S.cr, k=c.dias.indexOf(i); k>=0?c.dias.splice(k,1):c.dias.push(i); crUI(); }
 };
