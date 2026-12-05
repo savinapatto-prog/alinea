@@ -446,3 +446,52 @@ button.sx-wabig{border:0;cursor:pointer;font:inherit;font-weight:700}
  .sx-tnres{grid-template-columns:1fr 48px auto 48px 1fr;gap:5px}
 }
 a.sx-btn{text-decoration:none;display:inline-flex;align-items:center}
+/* evaluaciones por partido */
+.sx-tnevp{margin:0 0 14px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sx-tnevp::-webkit-scrollbar{display:none}
+.sx-tnevp .sx-chip{white-space:nowrap}.sx-tnevp small{opacity:.75;font-weight:600;margin-left:2px}
+.sx-tnev{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.sx-tnevt{padding:8px 14px;overflow-x:auto}
+.sx-tnevr{display:grid;grid-template-columns:minmax(118px,1fr) 74px 74px 74px 112px 186px 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);min-width:724px}
+.sx-tnevr:last-child{border-bottom:0}
+.sx-tnevr.h{font-size:11px;letter-spacing:.03em!important;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 0}
+.sx-tnevr.h b{font-weight:700}
+.sx-tnevr .nm b{font-size:15px}
+.sx-tnevr .ml{display:none}
+.sx-tnevr .tot{text-align:right;white-space:nowrap}.sx-tnevr .tot b{font-size:19px}.sx-tnevr .tot small{color:var(--muted);font-size:12px}
+.sx-dots{display:inline-flex;gap:3px}
+.sx-dots button{width:22px;height:22px;border-radius:50%;border:1.5px solid #cfd3dc;background:#fff;padding:0;cursor:pointer}
+.sx-dots button.on{border-color:transparent}
+.sx-dots button.on.r{background:#b3261e}.sx-dots button.on.a{background:#d2952f}.sx-dots button.on.g{background:#2f7a45}
+.sx-dots button[disabled],.sx-dis button[disabled],.sx-min button[disabled]{cursor:default}
+.sx-dis,.sx-min{display:inline-flex;gap:3px}
+.sx-dis button{width:25px;height:27px;border-radius:7px;border:1.5px solid #dfe2e8;background:#fff;font-weight:800;font-size:13px;padding:0;cursor:pointer}
+.sx-dis .d3{color:#2f7a45}.sx-dis .d2{color:#3a9a4f}.sx-dis .d1{color:#c99a00}.sx-dis .d0{color:#b3261e}
+.sx-dis .d3.on{background:#2f7a45;border-color:#2f7a45;color:#fff}.sx-dis .d2.on{background:#5cb85c;border-color:#5cb85c;color:#fff}
+.sx-dis .d1.on{background:#f2c230;border-color:#f2c230;color:#fff}.sx-dis .d0.on{background:#b3261e;border-color:#b3261e;color:#fff}
+.sx-min button{height:27px;min-width:34px;border-radius:7px;border:1.5px solid #dfe2e8;background:#fff;font-size:11.5px;font-weight:700;color:var(--muted);padding:0 4px;cursor:pointer}
+.sx-min button.on{background:var(--n2);border-color:var(--n2);color:#fff}
+.sx-tnevs{position:sticky;top:12px}
+.sx-tnevk{border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.sx-tnevk b{display:block;font-size:34px;color:var(--n2);line-height:1.1}.sx-tnevk span{color:var(--muted)}
+.sx-tnley{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:#4a5468;margin-bottom:14px}
+.sx-tnley i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.sx-tnley i.r{background:#b3261e}.sx-tnley i.a{background:#d2952f}.sx-tnley i.g{background:#2f7a45}
+.sx-tnevg{width:100%;padding:13px}
+#tnEvSide .sx-tnsave{display:block;text-align:center;margin-top:6px}
+.sx-tnbarr{display:grid;grid-template-columns:110px 1fr 36px;gap:10px;align-items:center;margin:9px 0}
+.sx-tnbarr span{height:10px;border-radius:999px;background:#eceef3;overflow:hidden}.sx-tnbarr i{display:block;height:100%;background:var(--n2);border-radius:999px}
+.sx-tnbarr em{font-style:normal;font-weight:800;text-align:right}
+.sx-tnc3{display:inline-block;min-width:38px;border-radius:8px;padding:3px 6px;font-weight:700}
+.sx-tnc3.r{background:#fdeaea;color:#b3261e}.sx-tnc3.a{background:#fdf2dc;color:#b26a00}.sx-tnc3.g{background:#e3f2e7;color:#2f7a45}
+@media (max-width:1100px){.sx-tnev{grid-template-columns:minmax(0,1fr)}.sx-tnevs{position:static;order:-1}}
+@media (max-width:760px){
+ .sx-tnevt{padding:4px 14px}
+ .sx-tnevr{min-width:0;grid-template-columns:1fr 1fr 1fr;gap:10px 8px;padding:14px 0}
+ .sx-tnevr.h{display:none}
+ .sx-tnevr .nm{grid-column:1/3;grid-row:1}.sx-tnevr .tot{grid-column:3;grid-row:1}
+ .sx-tnevr .ar{display:flex;flex-direction:column;gap:5px}
+ .sx-tnevr .ar:nth-of-type(5),.sx-tnevr .ar:nth-of-type(6){grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
+ .sx-tnevr .ml{display:block;font-style:normal;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+ .sx-dots button{width:26px;height:26px}
+ .sx-dis button{width:34px;height:32px}.sx-min button{height:32px;min-width:42px}
+}

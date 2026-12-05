@@ -1105,7 +1105,7 @@ async function reiniciarGo(b){
 }
 
 /* ---------- Torneos Argentinos: lista de buena fe, fixture, rivales y análisis, resultados, tabla y evaluaciones ---------- */
-const TEVK=['Técnica','Táctica','Física','Actitud'];
+const TEA=[['of','Ofensivo'],['def','Defensivo'],['act','Actitudinal']], TDIS=[[3,'✓','sin tarjeta'],[2,'V','verde'],[1,'A','amarilla'],[0,'R','roja']], TMIN=[0,25,50,75,100];
 const tnGrupos=()=>cvGrupos();
 const tnRow=()=>(S.tn||[]).find(x=>x.id===S.tnA);
 const tnD=()=>{ const x=tnRow(); return x&&x.datos; };
@@ -1132,9 +1132,11 @@ function tnTabla(d){
 }
 const tnLista=(x,d)=>{ const m=new Map(S.jug.map(j=>[j.id,j])); return d.lista.map(l=>Object.assign({},l,{jj:m.get(l.j)})).filter(l=>l.jj); };
 const tnDocOk=l=>l.dni&&l.apto&&l.aut;
+const tnHay=v=>v!=null&&v!=='';
+const tnEvOk=e=>!!e&&(TEA.some(([k])=>tnHay(e[k]))||tnHay(e.dis));
+const tnTot=e=>tnEvOk(e)?TEA.reduce((a,[k])=>a+(+e[k]||0),0)+(+e.dis||0):null;
+const tnEvN=p=>Object.values(p.eval||{}).filter(tnEvOk).length;
 const tnEvalJugs=(x,d)=>{ const L=tnLista(x,d); return L.length?L.map(l=>l.jj):S.jug.filter(j=>j.rama===x.rama&&j.categoria===x.categoria&&j.estado==='Seleccionado').sort((a,b)=>a.nombre.localeCompare(b.nombre)); };
-const tnProm=e=>{ const v=TEVK.map(k=>+((e&&e.n||{})[k]||0)).filter(Boolean); return v.length?v.reduce((a,b)=>a+b,0)/v.length:0; };
-const tnCol=v=>v>=8?['#e3f2e7','#2f7a45']:v>=6.5?['#eef5e0','#5b7a1f']:v>=5?['#fdf2dc','#b26a00']:['#fdeaea','#b3261e'];
 
 /* guardado: cada cambio es una función que se vuelve a aplicar si otro guardó antes (no se pisan) */
 const TQ={fns:[],t:null,run:false};
@@ -1184,11 +1186,11 @@ function tnVista(){
 }
 function tnPartidoCard(x,d,p,ed){
   const nos=tnNuestro(p), j=tnJugado(p), r=nos&&j?(()=>{ const a=+(p.loc==='yo'?p.gl:p.gv), b=+(p.loc==='yo'?p.gv:p.gl); return a>b?['G','ok']:a<b?['P','rd']:['E','g']; })():null;
-  const ne=nos?Object.keys(p.eval||{}).length:0;
+  const ne=nos?tnEvN(p):0;
   return `<div class="sx-tnp${nos?' nos':''}" onclick="SX.tnPartido('${p.id}')">
    <div class="sx-tnph"><b>${p.hora?hm(p.hora)+' hs':'—'}</b><span>${esc([p.cancha,p.zona].filter(Boolean).join(' · '))}</span>${r?`<span class="sx-pill ${r[1]}">${r[0]==='G'?'Ganado':r[0]==='P'?'Perdido':'Empate'}</span>`:''}</div>
    <div class="sx-tnm"><span class="${p.loc==='yo'?'yo':''}">${esc(tnEq(d,p.loc))}</span><em>${j?`${esc(p.gl)} - ${esc(p.gv)}`:'vs.'}</em><span class="${p.vis==='yo'?'yo':''}">${esc(tnEq(d,p.vis))}</span></div>
-   ${nos?`<div class="sx-tnpa" onclick="event.stopPropagation()"><button class="sx-btn sm" onclick="SX.tnRivalVer('${tnRival(p)}')">Análisis del rival</button>${ed&&j?`<button class="sx-btn sm" onclick="SX.tnEvalP('${p.id}')">Evaluar${ne?' · '+ne:''}</button>`:''}<a class="sx-wabtn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,p))}">${WA_IC} ${j?'Resultado':'Avisar'}</a></div>`:''}</div>`;
+   ${nos?`<div class="sx-tnpa" onclick="event.stopPropagation()"><button class="sx-btn sm" onclick="SX.tnRivalVer('${tnRival(p)}')">Análisis del rival</button>${ed||ne?`<button class="sx-btn sm" onclick="SX.tnEvalP('${p.id}')">Evaluar${ne?' · '+ne:''}</button>`:''}<a class="sx-wabtn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(tnWaPartido(x,d,p))}">${WA_IC} ${j?'Resultado':'Avisar'}</a></div>`:''}</div>`;
 }
 function tnFixture(x,d,ed){
   const solo=S.tnSolo!==false, P=d.partidos.filter(p=>!solo||tnNuestro(p)).sort(tnOrd), by={};
@@ -1229,14 +1231,52 @@ function tnListaV(x,d,ed){
    ${st.map(s=>`<label class="sx-tnst"><input type="checkbox" ${d.staff.includes(s.id)?'checked':''} ${ed?'':'disabled'} onchange="SX.tnStaff('${s.id}',this.checked)"> <b>${esc(s.nombre)}</b> <small>${esc(s.funcion||'')}</small></label>`).join('')||'<p class="sx-note">No hay nadie del plantel en este seleccionado.</p>'}</div>`;
 }
 function tnEvalV(x,d,ed){
-  const P=d.partidos.filter(p=>tnNuestro(p)&&tnJugado(p)).sort(tnOrd), J=tnEvalJugs(x,d);
-  const res=J.map(j=>{ const ev=P.map(p=>p.eval[j.id]).filter(e=>e&&!e.nj&&tnProm(e)); const pr=k=>{ const v=ev.map(e=>+((e.n||{})[k]||0)).filter(Boolean); return v.length?v.reduce((a,b)=>a+b,0)/v.length:0; };
-    return {j,n:ev.length,k:TEVK.map(pr),t:ev.length?ev.reduce((a,e)=>a+tnProm(e),0)/ev.length:0}; }).sort((a,b)=>b.t-a.t||a.j.nombre.localeCompare(b.j.nombre));
-  const cel=v=>{ if(!v) return '<td class="sx-tnv">—</td>'; const c=tnCol(v); return `<td class="sx-tnv"><span style="background:${c[0]};color:${c[1]}">${v.toFixed(1)}</span></td>`; };
-  return `<div class="sx-card"><h3>Partidos jugados</h3><p class="sx-note" style="margin-top:0">Tocá un partido para poner la nota de cada ${jw(x.rama)} (1 a 10).</p>
-   ${P.map(p=>{ const n=Object.values(p.eval).filter(e=>!e.nj&&tnProm(e)).length; return `<div class="sx-row sx-click" onclick="SX.tnEvalP('${p.id}')"><div class="t"><b>${esc(tnRes(d,p))}</b><div>${p.fecha?esc(tnFechaC(p.fecha)):''}${p.zona?' · '+esc(p.zona):''}</div></div><span class="sx-pill ${n?'ok':'g'}">${n?n+' evaluad'+ao(x.rama,'as','os'):'Sin evaluar'}</span><i style="color:var(--muted)">›</i></div>`; }).join('')||'<div class="sx-empty">Cuando cargues un resultado, vas a poder evaluar ese partido.</div>'}</div>
-  ${P.length?`<div class="sx-card" style="margin-top:14px"><h3>Resumen del torneo</h3><p class="sx-note" style="margin-top:0">Promedio de cada ${jw(x.rama)} en los partidos evaluados.</p><div style="overflow-x:auto"><table class="sx-tbl sx-tntb"><tr><th>${ao(x.rama,'Jugadora','Jugador')}</th><th>PJ</th>${TEVK.map(k=>`<th>${k}</th>`).join('')}<th>Prom.</th></tr>
-   ${res.map(r=>`<tr><td><b>${esc(r.j.nombre)}</b></td><td>${r.n}</td>${r.k.map(cel).join('')}${cel(r.t)}</tr>`).join('')}</table></div></div>`:''}`;
+  const P=d.partidos.filter(tnNuestro).sort(tnOrd);
+  if(!P.length) return '<div class="sx-card"><div class="sx-empty">Cuando cargues el fixture, vas a poder evaluar cada partido.</div></div>';
+  if(!P.some(p=>p.id===S.tnEP)) S.tnEP=(P.filter(tnJugado).pop()||P[0]).id;
+  const p=P.find(y=>y.id===S.tnEP), J=tnEvalJugs(x,d);
+  return `<div class="sx-chips sx-tnevp" role="tablist" aria-label="Partido">${P.map(y=>`<button class="sx-chip" aria-pressed="${y.id===p.id}" onclick="SX.tnEvalP('${y.id}')">${y.fecha?esc(U.DIAS[U.fromIso(y.fecha).getDay()]+' '+fCorta(y.fecha))+' · ':''}vs ${esc(tnEq(d,tnRival(y)))}${tnJugado(y)?` <small>${esc(y.loc==='yo'?y.gl+'-'+y.gv:y.gv+'-'+y.gl)}</small>`:''}</button>`).join('')}</div>
+  <div class="sx-tnev">
+   <div class="sx-card sx-tnevt"><div class="sx-tnevr h"><span>${ao(x.rama,'Jugadora','Jugador')}</span>${TEA.map(([k,n])=>`<b>${n}</b>`).join('')}<b>Disciplinario</b><b>Tiempo de juego</b><b>Total</b></div>
+    ${J.map(j=>tnEvRow(p,j,ed)).join('')||'<div class="sx-empty">No hay '+jws(x.rama)+' en la lista.</div>'}</div>
+   <div class="sx-tnevs"><div class="sx-card" id="tnEvSide">${tnEvSide(x,d,p,J,ed)}</div><div class="sx-card" id="tnEvProm" style="margin-top:14px">${tnEvProm(x,d)}</div></div>
+  </div>${tnEvRes(x,d)}`;
+}
+function tnEvRow(p,j,ed){
+  const e=(p.eval||{})[j.id]||{}, t=tnTot(e), dis=ed?'':'disabled';
+  const dots=k=>{ const v=+e[k]||0, c=v===1?'r':v===2?'a':v===3?'g':''; return `<span class="sx-dots" role="group" aria-label="${k}">${[1,2,3].map(i=>`<button class="${i<=v?'on '+c:''}" ${dis} aria-label="${i}" onclick="SX.tnEvSet('${p.id}','${j.id}','${k}',${i})"></button>`).join('')}</span>`; };
+  return `<div class="sx-tnevr" id="tnev_${j.id}"><span class="nm"><b>${esc(j.nombre)}</b></span>
+   ${TEA.map(([k,n])=>`<span class="ar"><i class="ml">${n}</i>${dots(k)}</span>`).join('')}
+   <span class="ar"><i class="ml">Disciplinario</i><span class="sx-dis">${TDIS.map(([v,l,n])=>`<button class="d${v}${tnHay(e.dis)&&+e.dis===v?' on':''}" ${dis} title="${n}" aria-label="${n}" onclick="SX.tnEvSet('${p.id}','${j.id}','dis',${v})">${l}</button>`).join('')}</span></span>
+   <span class="ar"><i class="ml">Tiempo de juego</i><span class="sx-min">${TMIN.map(v=>`<button class="${tnHay(e.min)&&+e.min===v?'on':''}" ${dis} onclick="SX.tnEvSet('${p.id}','${j.id}','min',${v})">${v}%</button>`).join('')}</span></span>
+   <span class="tot">${t==null?'—':`<b>${t}</b><small>/12</small>`}</span></div>`;
+}
+function tnEvSide(x,d,p,J,ed){
+  const ids=new Set(J.map(j=>j.id)), E=Object.entries(p.eval||{}).filter(([k])=>ids.has(k)).map(([,e])=>e), n=E.filter(tnEvOk).length, m=E.filter(e=>tnHay(e.min)).length;
+  return `<h3>vs ${esc(tnEq(d,tnRival(p)))}</h3><p class="sx-note" style="margin:2px 0 12px">${esc([p.fecha&&U.DIAS[U.fromIso(p.fecha).getDay()]+' '+fCorta(p.fecha),p.hora&&hm(p.hora)+' hs',p.zona].filter(Boolean).join(' · '))}${tnJugado(p)?' · '+esc(tnRes(d,p)):''}</p>
+  <div class="sx-tnevk"><b>${n} de ${J.length}</b><span>${ao(x.rama,'jugadoras evaluadas','jugadores evaluados')}</span></div>
+  <p style="margin:12px 0 8px">Tiempo de juego cargado: <b>${m} de ${J.length}</b></p>
+  <div class="sx-tnley"><span><i class="r"></i>1 · por debajo</span><span><i class="a"></i>2 · cumplió</span><span><i class="g"></i>3 · destacada</span>
+  <span><b>Disciplinario:</b> ✓ sin tarjeta 3 · V verde 2 · A amarilla 1 · R roja 0</span></div>
+  ${ed?'<button class="sx-btn p sx-tnevg" onclick="SX.tnEvGuardar()">Guardar evaluaciones</button><span class="sx-tnsave" id="tnSave"></span>':''}`;
+}
+function tnEvProm(x,d){
+  const E=d.partidos.filter(tnNuestro).flatMap(p=>Object.values(p.eval||{})).filter(tnEvOk);
+  const pr=k=>{ const v=E.filter(e=>tnHay(e[k])).map(e=>+e[k]); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+  const A=[...TEA,['dis','Disciplinario']];
+  return `<h3>Promedio del torneo</h3><p class="sx-note" style="margin:2px 0 12px">Por área, de todas las evaluaciones</p>
+  ${E.length?A.map(([k,n])=>{ const v=pr(k); return `<div class="sx-tnbarr"><b>${n}</b><span><i style="width:${v==null?0:Math.round(v/3*100)}%"></i></span><em>${v==null?'—':v.toFixed(1)}</em></div>`; }).join(''):'<div class="sx-empty" style="padding:10px">Todavía no hay evaluaciones.</div>'}`;
+}
+function tnEvRes(x,d){
+  const P=d.partidos.filter(tnNuestro), J=tnEvalJugs(x,d);
+  const R=J.map(j=>{ const E=P.map(p=>(p.eval||{})[j.id]).filter(tnEvOk); if(!E.length) return null;
+    const pr=k=>{ const v=E.filter(e=>tnHay(e[k])).map(e=>+e[k]); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+    const mi=E.filter(e=>tnHay(e.min)).map(e=>+e.min);
+    return {j,n:E.length,a:[...TEA.map(([k])=>pr(k)),pr('dis')],t:E.reduce((a,e)=>a+tnTot(e),0)/E.length,m:mi.length?mi.reduce((a,b)=>a+b,0)/mi.length:null}; }).filter(Boolean).sort((a,b)=>b.t-a.t||a.j.nombre.localeCompare(b.j.nombre));
+  if(!R.length) return '';
+  const c=v=>v==null?'<td>—</td>':`<td><span class="sx-tnc3 ${v<1.5?'r':v<2.5?'a':'g'}">${v.toFixed(1)}</span></td>`;
+  return `<div class="sx-card" style="margin-top:14px"><h3>Resumen del torneo por ${jw(x.rama)}</h3><p class="sx-note" style="margin-top:0">Promedio en los partidos evaluados.</p><div style="overflow-x:auto"><table class="sx-tbl sx-tntb"><tr><th>${ao(x.rama,'Jugadora','Jugador')}</th><th>PJ</th><th>Of.</th><th>Def.</th><th>Act.</th><th>Disc.</th><th>Tiempo</th><th>Total</th></tr>
+   ${R.map(r=>`<tr><td><b>${esc(r.j.nombre)}</b></td><td>${r.n}</td>${r.a.map(c).join('')}<td>${r.m==null?'—':Math.round(r.m)+'%'}</td><td><b>${r.t.toFixed(1)}</b><small>/12</small></td></tr>`).join('')}</table></div></div>`;
 }
 
 /* ---------- hojas: torneo, partido, rival, evaluación ---------- */
@@ -1333,18 +1373,12 @@ function tnRivalGo(){
 function tnRivalDel(rid){ const d=tnD(); if(d.partidos.some(p=>p.loc===rid||p.vis===rid)) return toast('Este rival tiene partidos en el fixture. Borrá esos partidos primero.');
   if(!confirmar('¿Borrar este rival y su análisis?')) return; tQ(dd=>{ dd.rivales=dd.rivales.filter(r=>r.id!==rid); },1); App_close(); draw(); }
 
-function tnEvalP(pid){
-  const x=tnRow(), d=x.datos, p=d.partidos.find(y=>y.id===pid); if(!p) return; const ed=editaGrupo(x.rama,x.categoria);
-  if(!tnJugado(p)) return toast('Primero cargá el resultado del partido.');
-  const J=tnEvalJugs(x,d); S.sheet={t:'tne',id:pid};
-  const sel=(j,k,v)=>`<select aria-label="${k} de ${esc(j.nombre)}" ${ed?'':'disabled'} onchange="SX.tnNota('${pid}','${j.id}','${k}',this.value)"><option value="">${k.slice(0,3)}</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${+v===n?'selected':''}>${n}</option>`).join('')}</select>`;
-  openS(`<h2>Evaluación · ${esc(tnRes(d,p))}</h2><p class="sub3">Nota de 1 a 10. Se guarda sola. Marcá "No jugó" si no entró.</p>
-  <div class="sx-tne"><div class="sx-tner h"><span>${ao(x.rama,'Jugadora','Jugador')}</span>${TEVK.map(k=>`<b>${k}</b>`).join('')}<b>No jugó</b></div>
-  ${J.map(j=>{ const e=p.eval[j.id]||{}, n=e.n||{}; return `<div class="sx-tner${e.nj?' nj':''}" id="tne_${j.id}"><span><b>${esc(j.nombre)}</b></span>${TEVK.map(k=>sel(j,k,n[k])).join('')}<label class="sx-tnnj"><input type="checkbox" ${e.nj?'checked':''} ${ed?'':'disabled'} onchange="SX.tnNJ('${pid}','${j.id}',this.checked)"><i>No jugó</i></label>
-    <input class="sx-tnc" value="${esc(e.c||'')}" placeholder="Comentario (opcional)" ${ed?'':'disabled'} onchange="SX.tnCom('${pid}','${j.id}',this.value)"></div>`; }).join('')}</div>
-  <div class="actions"><span id="tnSave" class="sx-tnsave"></span><button class="btn primary" onclick="SX.tnEvalCerrar()">Listo</button></div>`,true);
-}
-const tnEv=(d,pid,jid)=>{ const p=d.partidos.find(y=>y.id===pid); if(!p) return null; p.eval=p.eval||{}; return p.eval[jid]=p.eval[jid]||{n:{},c:''}; };
+function tnEvalP(pid){ S.tnEP=pid; S.tnT='eval'; if(U.$('#scrim').classList.contains('open')) App_close(); if(S.v!=='torneos') go('torneos'); else draw(); }
+const tnEv=(d,pid,jid)=>{ const p=d.partidos.find(y=>y.id===pid); if(!p) return null; p.eval=p.eval||{}; return p.eval[jid]=p.eval[jid]||{}; };
+function tnEvRefresh(pid,jid){ const x=tnRow(), d=x.datos, p=d.partidos.find(y=>y.id===pid), j=S.jug.find(y=>y.id===jid), ed=editaGrupo(x.rama,x.categoria);
+  const r=U.$('#tnev_'+jid); if(r&&p&&j) r.outerHTML=tnEvRow(p,j,ed);
+  const sd=U.$('#tnEvSide'); if(sd&&p){ const t=(U.$('#tnSave')||{}).textContent||''; sd.innerHTML=tnEvSide(x,d,p,tnEvalJugs(x,d),ed); tnEstado(t); }
+  const pm=U.$('#tnEvProm'); if(pm) pm.innerHTML=tnEvProm(x,d); }
 
 /* ---------- WhatsApp ---------- */
 function tnWaPartido(x,d,p){ const j=tnJugado(p);
@@ -1529,10 +1563,9 @@ const TNX={
   tnDoc(id,k,v){ tQ(d=>{ const l=d.lista.find(y=>y.j===id); if(l) l[k]=!!v; }); draw(); },
   tnNum(id,v){ v=String(v).replace(/\D/g,'').slice(0,3); tQ(d=>{ const l=d.lista.find(y=>y.j===id); if(l) l.num=v; }); },
   tnStaff(id,on){ tQ(d=>{ d.staff=d.staff.filter(s=>s!==id); if(on) d.staff.push(id); }); },
-  tnNota(pid,jid,k,v){ tQ(d=>{ const e=tnEv(d,pid,jid); if(!e) return; if(v) e.n[k]=+v; else delete e.n[k]; if(v) e.nj=false; }); const c=U.$('#tne_'+jid); if(c&&v){ c.classList.remove('nj'); const b=c.querySelector('.sx-tnnj input'); if(b) b.checked=false; } },
-  tnNJ(pid,jid,on){ tQ(d=>{ const e=tnEv(d,pid,jid); if(e) e.nj=!!on; }); const c=U.$('#tne_'+jid); if(c) c.classList.toggle('nj',!!on); },
-  tnCom(pid,jid,v){ tQ(d=>{ const e=tnEv(d,pid,jid); if(e) e.c=String(v).trim().slice(0,300); }); },
-  tnEvalCerrar(){ tFlush(); App_close(); draw(); },
+  tnEvSet(pid,jid,k,v){ const x=tnRow(); if(!x||!editaGrupo(x.rama,x.categoria)) return; const cur=((x.datos.partidos.find(y=>y.id===pid)||{}).eval||{})[jid]||{}; const nv=tnHay(cur[k])&&+cur[k]===v?null:v;
+    tQ(d=>{ const e=tnEv(d,pid,jid); if(!e) return; if(nv==null) delete e[k]; else e[k]=nv; }); tnEvRefresh(pid,jid); },
+  async tnEvGuardar(){ clearTimeout(TQ.t); await tFlush(); if(!TQ.fns.length&&(U.$('#tnSave')||{}).textContent!=='Sin guardar') toast('Evaluaciones guardadas'); },
   tnImpSet(i,k,v){ S._imp.L[i][k]=v; if(k==='loc'||k==='vis') tnRevUI(); },
   tnImpQuitar(i){ S._imp.L.splice(i,1); if(!S._imp.L.length){ S._imp=null; return SX.tnImportar(); } tnRevUI(); },
   tnImpYo(v){ S._imp.yo=v; tnRevUI(); },
