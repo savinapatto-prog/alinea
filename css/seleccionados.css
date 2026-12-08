@@ -562,3 +562,13 @@ a.sx-btn{text-decoration:none;display:inline-flex;align-items:center}
 .sx-tnescf label.sx-btn{display:inline-flex;margin-right:6px}
 .sx-tnrh{display:flex;gap:14px;align-items:center}
 @media (max-width:640px){.sx-tnhe{width:64px;height:64px;border-radius:16px}.sx-tnhe .sx-esc{width:48px!important;height:48px!important}.sx-tnfm .sx-esc{width:22px!important;height:22px!important}.sx-tnfm .a,.sx-tnfm .b{gap:6px}}
+/* demo: ver como */
+.sx-como{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff7e6;border:1.5px solid #f0d49a;border-radius:16px;padding:10px 14px;margin:0 0 16px}
+.sx-como>div{flex:1;min-width:180px}.sx-como b{display:block;color:#14213d}.sx-como small{color:#8a6a2a;font-size:12.5px}
+.sx-como-i{font-size:20px}
+.sx-como-ps{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.sx-como-p{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer}
+.sx-como-p:has(input:checked){border-color:var(--n2);background:color-mix(in srgb,var(--n2) 5%,#fff)}
+.sx-como-p input{grid-row:1/3}.sx-como-p small{color:var(--muted);grid-column:2}
+.f[hidden]{display:none}
+@media (max-width:640px){.sx-como .sx-btn{flex:1}}

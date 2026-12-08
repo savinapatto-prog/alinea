@@ -68,8 +68,9 @@ async function all(t){
 async function cargar(){
   const email=String(App.perfil&&App.perfil.email||'').toLowerCase();
   const [roles,jug,ent,asi,ag,st,cv,tn]=await Promise.all([all('sel_roles'),all('sel_jugadores'),all('sel_entrenamientos'),all('sel_asistencia'),all('sel_agenda').catch(()=>[]),all('sel_staff').catch(()=>[]),all('sel_convocatorias').catch(()=>[]),all('sel_torneos').catch(()=>[])]);
-  S.cv=cv; if(!(TQ.fns.length||TQ.run)) S.tn=tn.map(x=>Object.assign(x,{datos:tnFix(x.datos||{})})); S.rol=roles.find(x=>x.email===email&&x.activo!==false)||null; S.roles=roles; S.ag=ag; S.st=st.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
+  S.cv=cv; S.real=roles.find(x=>x.email===email&&x.activo!==false)||null; if(!(TQ.fns.length||TQ.run)) S.tn=tn.map(x=>Object.assign(x,{datos:tnFix(x.datos||{})})); S.roles=roles; S.ag=ag; S.st=st.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
   S.jug=jug.sort((a,b)=>a.orden-b.orden||a.nombre.localeCompare(b.nombre));
+  S.rol=comoRol()||S.real;
   S.ent=ent.sort((a,b)=>a.fecha.localeCompare(b.fecha)||hm(a.hora).localeCompare(hm(b.hora)));
   S.asi=new Map(asi.map(a=>[a.entrenamiento_id+'|'+a.jugador_id,a.estado]));
   armarGrupos(jug,ent);
@@ -101,6 +102,54 @@ async function upd(j,patch,msg){
   catch(e){ fail(e); return false; }
 }
 
+/* ---------- demos: "Ver como…" otro perfil (en cascada) ---------- */
+const NIVEL={admin:0,hc:1,entrenador:2,pf:3,jugadora:4};
+const esDemo=()=>/@demo-alinea\.com$/i.test(String(App.perfil&&App.perfil.email||''));
+const comoKey=()=>'alinea-como-'+(App.asoc&&App.asoc.id);
+function comoRol(){ if(!esDemo()||!S.real) return null; let c=null; try{ c=JSON.parse(sessionStorage.getItem(comoKey())||'null'); }catch(e){}
+  if(!c||!(NIVEL[c.rol]>NIVEL[S.real.rol])) return null;
+  // nunca más arriba que el rol real: si el real está fijo a un grupo, el simulado también
+  if(S.real.rama) c.rama=S.real.rama; if(S.real.categoria) c.categoria=S.real.categoria;
+  if(c.rol==='jugadora'){ const L=S.jug.filter(j=>j.rama===c.rama&&j.categoria===c.categoria&&j.estado!=='Cortado'); const j=L.find(j=>j.id===c.jugador_id)||L.find(j=>j.estado==='Seleccionado')||L[0]; if(!j) return null; c.jugador_id=j.id; }
+  return Object.assign({},S.real,c,{email:S.real.email,como:true}); }
+const comoPerfiles=()=>S.real?['hc','entrenador','pf','jugadora'].filter(r=>NIVEL[r]>NIVEL[S.real.rol]):[];
+const comoTxt=c=>ROLES[c.rol]+(c.rol==='hc'?'':' · '+ramaN(c.rama)+' '+c.categoria)+(c.rol==='jugadora'&&c.jugador_id?' ('+((S.jug.find(j=>j.id===c.jugador_id)||{}).nombre||'')+')':'');
+function verComo(){
+  const P=comoPerfiles(); if(!P.length) return toast('Tu perfil no tiene perfiles más abajo.');
+  const real=S.real, G=RAMAS.filter(([r])=>!real.rama||real.rama===r).flatMap(([r])=>catsDe(r).filter(c=>!real.categoria||real.categoria===c).map(c=>[r,c]));
+  const cur=S.rol&&S.rol.como?S.rol:{rol:P[0],rama:S.r,categoria:S.c};
+  S.sheet={t:'como'};
+  openS(`<h2>Ver como…</h2><p class="sub3">Solo en la demo. Ves la app como la vería ese perfil, sin cambiar de usuario.</p>
+  <div class="sx-como-ps">${P.map(r=>`<label class="sx-como-p"><input type="radio" name="sxCo" value="${r}" ${cur.rol===r?'checked':''} onchange="SX.comoUI()"><b>${ROLES[r]}</b><small>${{hc:'Ve todos los seleccionados',entrenador:'Su seleccionado: plantel, entrenamientos y torneos',pf:'Su seleccionado: tests físicos y lesiones',jugadora:'Su ficha, asistencia y comunicación'}[r]}</small></label>`).join('')}</div>
+  <div class="f" id="sxCoG"><label for="sxCoGs">Seleccionado</label><select id="sxCoGs" onchange="SX.comoUI()">${G.map(([r,c])=>`<option value="${r}|${c}" ${r===(cur.rama||S.r)&&c===(cur.categoria||S.c)?'selected':''}>${ramaN(r)} ${c}</option>`).join('')}</select></div>
+  <div class="f" id="sxCoJ"><label for="sxCoJs">${ao(cur.rama||S.r,'Jugadora','Jugador')}</label><select id="sxCoJs"></select></div>
+  <div class="actions"><button class="btn" onclick="App_close()">Cancelar</button><button class="btn primary" onclick="SX.comoGo()">Ver como este perfil</button></div>`);
+  SX.comoUI(cur.jugador_id);
+}
+function comoSet(c){ if(c) sessionStorage.setItem(comoKey(),JSON.stringify(c)); else sessionStorage.removeItem(comoKey());
+  S.rol=comoRol()||S.real; S.loaded=false; S.tnA=null; S.cvE=null; S.v='inicio';
+  const rs=ramasVisibles(); if(rs.length&&!rs.some(x=>x[0]===S.r)) S.r=rs[0][0]; if(R().rama) S.r=R().rama; if(R().categoria) S.c=R().categoria; if(!catsVisibles(S.r).includes(S.c)) S.c=catsVisibles(S.r)[0]||S.c; S.loaded=true;
+  menu(); App_close(); draw(); scrollTo(0,0); toast(S.rol.como?'Viendo como '+comoTxt(S.rol):'Volviste a tu perfil'); }
+const COMO={
+  verComo,
+  comoUI(jid){ const r=(U.$('#sheet').querySelector('[name=sxCo]:checked')||{}).value, g=U.$('#sxCoG'), jj=U.$('#sxCoJ'); if(!g) return;
+    g.hidden=r==='hc'; jj.hidden=r!=='jugadora'; if(r!=='jugadora') return;
+    const [ra,ca]=U.$('#sxCoGs').value.split('|'), L=S.jug.filter(j=>j.rama===ra&&j.categoria===ca&&j.estado!=='Cortado').sort((a,b)=>a.nombre.localeCompare(b.nombre)), sel=U.$('#sxCoJs'), prev=jid||sel.value;
+    sel.innerHTML=L.map(j=>`<option value="${j.id}" ${j.id===prev?'selected':''}>${esc(j.nombre)}</option>`).join('')||'<option value="">No hay jugadoras en este grupo</option>'; },
+  comoGo(){ const r=(U.$('#sheet').querySelector('[name=sxCo]:checked')||{}).value; if(!r) return toast('Elegí un perfil.');
+    const [rama,categoria]=U.$('#sxCoGs').value.split('|'); const c={rol:r,rama:r==='hc'?null:rama,categoria:r==='hc'?null:categoria};
+    if(r==='jugadora'){ c.jugador_id=U.$('#sxCoJs').value; if(!c.jugador_id) return toast('Elegí una jugadora.'); }
+    comoSet(c); },
+  comoSalir(){ comoSet(null); }
+};
+const comoBanner=()=>S.rol&&S.rol.como?`<div class="sx-como"><span class="sx-como-i">👁</span><div><b>Viendo como ${esc(comoTxt(S.rol))}</b><small>Modo demo · los cambios se guardan con tu usuario (${esc(ROLES[S.real.rol])})</small></div><button class="sx-btn sm" onclick="SX.verComo()">Cambiar</button><button class="sx-btn sm p" onclick="SX.comoSalir()">Volver a ${esc(ROLES[S.real.rol])}</button></div>`:'';
+let _app=null;
+function menu(){ const app=_app; if(!app) return;
+  const real=S.real||{}, esR=k=>k.includes(real.rol);
+  app.menuExtras=[...(esDemo()&&comoPerfiles().length?[{label:S.rol&&S.rol.como?'Ver como… (ahora: '+ROLES[S.rol.rol]+')':'Ver como…',run:verComo}]:[]),
+    ...(esStaff()?[{label:'Mi perfil',run:()=>miPerfil()}]:[]),...(esHC()?[{label:'Seleccionados',run:()=>{ S.gd=null; grupos(); }}]:[]),...(R().rol==='admin'?[{label:'Secciones',run:secciones},{label:'Reiniciar demo',run:reiniciar}]:[])];
+  app.renderShell(); }
+
 /* ---------- cabecera del módulo ---------- */
 const VISTAS=()=>{
   if(!esStaff()) return [{id:'inicio',label:'Inicio'}];
@@ -120,7 +169,7 @@ function draw(){
   App.setHero('Seleccionados', esStaff()?(R().rol==='entrenador'||R().rol==='pf'?`${ROLES[R().rol]} · ${R().rama?ramaN(R().rama)+' ':''}${R().categoria||'todas las categorías'}`:'Seleccionados provinciales · '+App.asoc.nombre):'Selección '+(App.asoc.ciudad||''));
   App.setSubtabs(vs.length>1?vs:[], S.v, go);
   const V={inicio:esStaff()?inicio:jugHome,panel,planteles,entr,listados,eval:evalv,cuerpo,comunicacion,torneos}[S.v];
-  S.root.innerHTML=`<div class="sx">${V()}</div>`;
+  S.root.innerHTML=`<div class="sx">${comoBanner()}${V()}</div>`;
 }
 
 /* ---------- inicio: cuadros por sección ---------- */
@@ -1625,7 +1674,7 @@ function enVivo(){
 }
 
 window.App_close=()=>{ App.closeSheet(); S.sheet=null; };
-window.SX={...CV,...GRX,...CRX,...TNX,go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
+window.SX={...CV,...GRX,...CRX,...TNX,...COMO,go,draw,dev:()=>toast('Esta sección está en desarrollo.'),
   rama(k){ S.r=k; if(!catsVisibles(k).includes(S.c)) S.c=catsVisibles(k)[0]; draw(); },
   cat(c){ S.c=c; draw(); },
   mesMov(n){ const m=S.mes; S.mes=n?new Date(m.getFullYear(),m.getMonth()+n,1):null; draw(); },
@@ -1645,9 +1694,8 @@ App.register({
     app.setHero('Seleccionados','Cargando…');
     root.innerHTML='<p class="empty" style="text-align:center;padding:40px 0">Cargando…</p>';
     try{ await cargar(); }catch(e){ root.innerHTML=`<div class="soon"><h2>No pude cargar Seleccionados</h2><p>${esc(App.errMsg(e))}</p></div>`; return; }
-    if(!S.rol){ root.innerHTML='<div class="soon"><h2>Seleccionados</h2><p>Tu usuario todavía no tiene un rol en Seleccionados. Pedile al Head Coach que lo configure.</p></div>'; return; }
-    app.menuExtras=[...(esStaff()?[{label:'Mi perfil',run:()=>miPerfil()}]:[]),...(esHC()?[{label:'Seleccionados',run:()=>{ S.gd=null; grupos(); }}]:[]),...(R().rol==='admin'?[{label:'Secciones',run:secciones},{label:'Reiniciar demo',run:reiniciar}]:[])];
-    app.renderShell();
+    if(!S.real){ root.innerHTML='<div class="soon"><h2>Seleccionados</h2><p>Tu usuario todavía no tiene un rol en Seleccionados. Pedile al Head Coach que lo configure.</p></div>'; return; }
+    _app=app; menu();
     draw(); enVivo();
   },
   unmount(){ S.unsub.forEach(f=>f()); S.unsub=[]; S.root=null; },
